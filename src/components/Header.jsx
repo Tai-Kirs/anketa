@@ -1,0 +1,31 @@
+import './Header.css'
+import { NavLink } from 'react-router-dom'
+import logo from '../assets/icons/logo.svg'
+import plus from '../assets/icons/plus.svg'
+import user from '../assets/icons/user.svg'
+
+function Header() {
+    return(
+        <div className="header">
+            <div className="left-section">
+                <img className="logo" src={logo} />
+                <div className="nav-links">
+                    <NavLink to="/" className="link-ankets" end>
+                        Список анкет
+                    </NavLink>
+                </div>
+            </div>
+            <div className="right-section">
+                <button className="anket-button">
+                    <img className="anket-image" src={plus} />
+                </button>
+                <button className="auth-button">
+                    <img className="auth-image" src={user} />
+                    <span className="auth-text">Вход</span>
+                </button>
+            </div>
+        </div>
+    )
+}
+
+export default Header
