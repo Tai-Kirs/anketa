@@ -3,6 +3,7 @@ import DateRangePickerWrapper from '../components/DateRangePickerWrapper';
 import excel from '../assets/icons/excel.svg';
 import './AnketPage.css';
 import StatsChart from "../components/StatsChart";
+import StatsBarCard from "../components/StatsBarCard";
 
 function AnketPage() {
     const { id } = useParams();
@@ -34,6 +35,16 @@ function AnketPage() {
             changeDate: '16.08.2026'
         }
     ];
+
+    const answersTitles = [
+        "Как Вы узнали / узнаёте о Центре, оказываемых им услугах? (отметьте ВСЕ ВОЗМОЖНЫЕ варианты)",
+        "Как вы узнали о розовых овечках? (отметьте ВСЕ ВОЗМОЖНЫЕ варианты)"
+    ];
+
+    const answersData = [
+        { name: 'Вопрос 1', friends: 120, internet: 35, worker: 15, event: 10 },
+        { name: 'Вопрос 2', friends: 80, internet: 60, worker: 25, event: 20 }
+    ];
     
     const anket = anketsData.find(a => a.id === Number(id));
 
@@ -54,7 +65,7 @@ function AnketPage() {
                             <button className="diagram-button">Диаграммы</button>
                             <button className="fz-button">442-ФЗ</button>
                             <button className="excel-export-button">
-                                <img className="excel-icon" src={excel}></img>
+                                <img className="excel-icon" src={excel} />
                                 <span>Экспорт в Excel</span>
                             </button>
                         </div>
@@ -64,7 +75,16 @@ function AnketPage() {
                     <div className="stats-chart-container">
                         <h1 className="stats-title">Статистика ответов</h1>
                         <StatsChart />
-                    </div>               
+                    </div>
+                    <div className="bars-container">
+                        {answersTitles.map((title, index) => (
+                        <StatsBarCard
+                            key={index}
+                            title={title}
+                            data={[answersData[index]]}
+                        />
+                        ))}    
+                    </div>            
                 </div>
             </div>
         </>

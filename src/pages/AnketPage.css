@@ -64,3 +64,8 @@
     font-size: 1.625rem;
     font-weight: 400;
 }
+.bars-container {
+    display: flex;
+    flex-direction: column;
+    gap: 1.75rem;
+}
