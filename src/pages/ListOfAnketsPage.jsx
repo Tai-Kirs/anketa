@@ -3,8 +3,10 @@ import IconInput from '../components/IconInput';
 import Filter from '../components/Filter';
 import './ListOfAnketsPage.css';
 import search from '../assets/icons/search.svg'
+import { useNavigate } from 'react-router-dom';
 
 function ListOfAnketsPage() {
+    const navigate = useNavigate();
 
     const ankets = [
         {
@@ -30,6 +32,10 @@ function ListOfAnketsPage() {
         }
     ];
 
+    const handleCardClick = (anketId) => {
+        navigate(`/anket/${anketId}`);
+    };
+
     return(
         <>
             <div className="text-container">
@@ -53,8 +59,7 @@ function ListOfAnketsPage() {
                 <AnketCard
                     key={anket.id}
                     {...anket}
-                    // onCardClick={() => setSelectedanket(anket)}
-                    // onMenuClick={() => console.log('Меню для:', anket.anketName)}
+                    onCardClick={() => handleCardClick(anket.id)}
                 />
                 ))}                                  
             </div>                  

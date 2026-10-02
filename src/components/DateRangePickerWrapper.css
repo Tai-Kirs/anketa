@@ -1,0 +1,98 @@
+.date-range-wrapper {
+    position: relative;
+    display: inline-block;
+}
+
+.date-range-input {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--black-color-15);
+    border-radius: 8px;
+    background-color: var(--white-color-100);
+    cursor: pointer;
+    transition: border-color 0.2s;
+    min-width: 200px;
+    user-select: none;
+}
+
+.date-range-input:hover {
+    border-color: var(--acsent-color-50);
+}
+
+.date-range-input:focus-within {
+    border-color: var(--acsent-color-100);
+}
+
+.date-text {
+    font-size: 0.875rem;
+    color: var(--black-color-100);
+    flex: 1;
+}
+
+.calendar-icon {
+    color: var(--black-color-50);
+    flex-shrink: 0;
+}
+
+.date-range-popup {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 0;
+    z-index: 1000;
+    background-color: var(--white-color-100);
+    border-radius: 12px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+    animation: fadeIn 0.2s ease-out;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(-8px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.date-range-popup .rdrDateRangePickerWrapper {
+    border: none;
+    box-shadow: none;
+}
+
+.date-range-popup .rdrCalendarWrapper {
+    font-family: inherit;
+}
+
+.date-range-popup .rdrDayToday .rdrDayNumber span:after {
+    background-color: var(--acsent-color-100);
+}
+
+.date-range-popup .rdrDayActive .rdrDayNumber span,
+.date-range-popup .rdrDayEndPreview .rdrDayNumber span,
+.date-range-popup .rdrDayStartPreview .rdrDayNumber span,
+.date-range-popup .rdrDayInPreview .rdrDayNumber span {
+    color: var(--white-color-100);
+}
+
+.date-range-popup .rdrDayStartOfMonth .rdrInRange,
+.date-range-popup .rdrDayEndOfMonth .rdrInRange,
+.date-range-popup .rdrDayStartOfWeek .rdrInRange,
+.date-range-popup .rdrDayEndOfWeek .rdrInRange {
+    background-color: var(--acsent-color-100);
+}
+
+.date-range-popup .rdrNextPrevButton {
+    background: transparent;
+    border: 1px solid var(--black-color-15);
+    color: var(--black-color-70);
+}
+
+.date-range-popup .rdrNextPrevButton:hover {
+    background-color: var(--black-color-5);
+    color: var(--acsent-color-100);
+    border-color: var(--acsent-color-100);
+}

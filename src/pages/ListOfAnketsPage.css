@@ -20,7 +20,7 @@
     gap: 2rem;
     padding: 2.5rem 3.75rem 10rem 3.75rem;
 }
-.buttons-container {
+.main-container .buttons-container {
     display: flex;
     justify-content: space-between;
     align-items: center;
