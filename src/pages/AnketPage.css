@@ -49,3 +49,18 @@
     border-radius: 32px;
     font-size: 1.25rem;
 }
+.stats-container {
+    display: flex;
+    flex-direction: column;
+    gap: 2.5rem;
+}
+.stats-chart-container {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+.stats-title {
+    color: var(--black-color-100);
+    font-size: 1.625rem;
+    font-weight: 400;
+}

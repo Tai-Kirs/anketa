@@ -2,6 +2,7 @@ import { useParams } from "react-router-dom";
 import DateRangePickerWrapper from '../components/DateRangePickerWrapper';
 import excel from '../assets/icons/excel.svg';
 import './AnketPage.css';
+import StatsChart from "../components/StatsChart";
 
 function AnketPage() {
     const { id } = useParams();
@@ -58,6 +59,12 @@ function AnketPage() {
                             </button>
                         </div>
                     </div>
+                </div>
+                <div className="stats-container">
+                    <div className="stats-chart-container">
+                        <h1 className="stats-title">Статистика ответов</h1>
+                        <StatsChart />
+                    </div>               
                 </div>
             </div>
         </>
