@@ -37,6 +37,7 @@
 }
 .anket-container .bottom-container {
     display: flex;
+    flex-direction: row;
     gap: 0.5rem;
 }
 .bottom-container .info-container {
