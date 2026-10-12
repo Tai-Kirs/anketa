@@ -16,7 +16,9 @@
   --white-color-100: rgba(251, 250, 252, 1);
   --acsent-color-100: rgba(134, 110, 232, 1);
   --acsent-color-50: rgba(134, 110, 232, 0.5);
+  --acsent-color-30: rgba(134, 110, 232, 0.3);
   --acsent-color-20: rgba(134, 110, 232, 0.2);
+  --acsent-color-5: rgba(134, 110, 232, 0.05);
   --black-color-100: rgba(15, 4, 57, 1);
   --black-color-70: rgba(15, 4, 57, 0.7);
   --black-color-50: rgba(15, 4, 57, 0.5);
@@ -38,4 +40,17 @@ h1 {
 }
 button {
   cursor: pointer;
+}
+.modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background-color: var(--black-color-15);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+    animation: fadeIn 0.2s ease-out;
 }
