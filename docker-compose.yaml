@@ -1,21 +1,60 @@
 services:
-  postgres:
-    image: postgres:15
-    container_name: anket_postgres
-    restart: always
+  # ---------- База данных ----------
+  db:
+    image: postgres:15-alpine
+    container_name: anket_db
+    restart: unless-stopped
     environment:
+      POSTGRES_USER: appuser
+      POSTGRES_PASSWORD: apppassword
       POSTGRES_DB: anketdb
-      POSTGRES_USER: anketuser
-      POSTGRES_PASSWORD: anketpassword
     ports:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U anketuser -d anketdb"]
-      interval: 10s
+      test: ["CMD-SHELL", "pg_isready -U appuser -d anketdb"]
+      interval: 5s
       timeout: 5s
-      retries: 5
+      retries: 10
+    networks:
+      - anket_network
+
+  # ---------- Backend (ASP.NET Core) ----------
+  backend:
+    build:
+      context: ./AnketBackend
+      dockerfile: Dockerfile
+    container_name: anket_api
+    restart: unless-stopped
+    environment:
+      ConnectionStrings__DefaultConnection: "Host=db;Port=5432;Database=anketdb;Username=appuser;Password=apppassword"
+      ASPNETCORE_ENVIRONMENT: Production
+    ports:
+      - "5000:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - anket_network
+
+  # ---------- Frontend (React) ----------
+  frontend:
+    build:
+      context: ./AnketFrontend     # ← папка React
+      dockerfile: Dockerfile       # ← AnketFrontend/Dockerfile
+    container_name: anket_frontend
+    restart: unless-stopped
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+    networks:
+      - anket_network
 
 volumes:
   postgres_data:
+
+networks:
+  anket_network:
+    driver: bridge
