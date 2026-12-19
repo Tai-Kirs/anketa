@@ -88,7 +88,7 @@ function QuestionCard() {
                                         </div>
                                     )}
                                     <div className='answer-buttons'>
-                                        
+                                        <img />
                                     </div>
                                 </div>
                             ))}

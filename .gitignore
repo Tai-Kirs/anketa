@@ -1,24 +1,244 @@
-# Logs
-logs
-*.log
+# ==================== REACT / NODE.JS ====================
+
+# Dependencies
+node_modules/
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
-lerna-debug.log*
 
-node_modules
-dist
-dist-ssr
-*.local
+# Build outputs
+build/
+dist/
+.next/
+out/
 
-# Editor directories and files
+# Environment variables
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# Testing
+coverage/
+.nyc_output/
+
+# Misc
+.DS_Store
+Thumbs.db
+*.log
+
+# IDE
 .vscode/*
 !.vscode/extensions.json
-.idea
-.DS_Store
+.idea/
+*.swp
+*.swo
+
+# ==================== ASP.NET CORE ====================
+
+# Visual Studio
+.vs/
 *.suo
-*.ntvs*
-*.njsproj
-*.sln
-*.sw?
+*.user
+*.userosscache
+*.sln.docstates
+*.slnx
+
+# Build results
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+[Aa][Rr][Mm]/
+[Aa][Rr][Mm]64/
+bld/
+[Bb]in/
+[Oo]bj/
+[Ll]og/
+[Ll]ogs/
+
+# Visual Studio files
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.userprefs
+
+# Rider
+.idea/
+*.sln.iml
+
+# NuGet
+*.nupkg
+**/[Pp]ackages/*
+!**/[Pp]ackages/build/
+nuget.config
+
+# ASP.NET Local
+App_Data/
+*.publish.xml
+*.pubxml
+*.publishproj
+
+# Entity Framework Migrations
+Migrations/
+
+# User-specific files
+*.rsuser
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+# Mono Auto Generated
+mono_crash.*
+
+# ==================== DOCKER ====================
+
+# Docker Compose override (local dev)
+docker-compose.override.yml
+
+# Docker volumes data (if mounted locally)
+data/
+volumes/
+
+# Docker secrets (NEVER commit these)
+*.key
+*.pem
+*.crt
+secrets/
+
+# ==================== GENERAL ====================
+
+# OS
+.DS_Store
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# Editor
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+.idea/*
+!.idea/runConfigurations/
+*.swp
+*.swo
+*~
+
+# Temporary files
+*.tmp
+*.temp
+*.cache
+
+# Package files
+*.zip
+*.tar.gz
+*.rar
+
+# Database
+*.sqlite
+*.db
+*.mdb
+
+# Secrets & Credentials
+*.env
+*.secret
+credentials.json
+service-account.json
+azure-pipelines.yml
+
+# Test results
+TestResults/
+test-results/
+*.trx
+
+# Performance profiles
+*.perf
+*.trace
+
+# Azure
+*.azurepubxml
+*.azsettings
+
+# Windows Installer
+*.msi
+*.exe
+
+# macOS
+._*
+.Spotlight-V100
+.Trashes
+
+# Linux
+*~
+.fuse_hidden*
+.directory
+.Trash-*
+
+# Backup files
+*.bak
+*.backup
+*.old
+
+# Debug dumps
+*.dmp
+*.dump
+
+# Memory
+*.mem
+
+# Core dumps
+core
+core.*
+
+# Recycle Bin
+$RECYCLE.BIN/
+
+# ==================== OPTIONAL ADDITIONS ====================
+
+# If using Cypress for testing
+cypress/videos/
+cypress/screenshots/
+
+# If using Storybook
+storybook-static/
+
+# If using Vercel
+.vercel
+
+# If using Netlify
+.netlify
+
+# If using Sentry
+.sentryclirc
+
+# If using Firebase
+.firebase/
+firebase-debug.log
+
+# If using AWS Amplify
+amplify/#current-cloud-backend/
+amplify/backend/aws-exports.js
+
+# If using Prisma
+prisma/migrations/
+
+# If using GraphQL Code Generator
+generated/
+__generated__/
+
+# If using Swagger/OpenAPI
+swagger.json
+openapi.json
+
+# If using Playwright
+playwright-report/
+test-results/
+
+# If using Jest snapshots (optional - some teams commit them)
+# __snapshots__/

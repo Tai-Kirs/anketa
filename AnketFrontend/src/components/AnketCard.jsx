@@ -2,10 +2,10 @@ import './AnketCard.css';
 import menu from '../assets/icons/menu.svg';
 
 function AnketCard({ 
-    anketName, 
-    anketStatus, 
-    answerQuantity, 
-    changeDate,
+    Name, 
+    Status, 
+    CountOfAnswers, 
+    DateLastUpdate,
     onMenuClick,
     onCardClick 
 }) {
@@ -17,9 +17,9 @@ function AnketCard({
     return (
         <div className="anket-container" onClick={onCardClick}>
             <div className="top-container">
-                <span className="anket-title">{anketName}</span>
+                <span className="anket-title">{Name}</span>
                 <div className="right-section">
-                    <div className="status">{anketStatus}</div>
+                    <div className="status">{Status}</div>
                     <img 
                         className="menu" 
                         src={menu} 
@@ -31,11 +31,11 @@ function AnketCard({
             <div className="bottom-container">
                 <div className="info-container">
                     <div className="info-title">Количество ответов</div>
-                    <div className="info-text">{answerQuantity}</div>
+                    <div className="info-text">{CountOfAnswers}</div>
                 </div>
                 <div className="info-container date">
                     <div className="info-title">Дата последнего изменения</div>
-                    <div className="info-text">{changeDate}</div>
+                    <div className="info-text">{DateLastUpdate}</div>
                 </div>
             </div>
         </div>
