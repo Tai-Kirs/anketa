@@ -3,10 +3,11 @@
 namespace AnketApi.Dto.Requests
 {
     public record AnketRequest(
+        int Userid,
         String Name,
         List<QuestionRequest> Questions
     )
     {
-        public Anket ToAnket() => new Anket(Name);
+        public Anket ToAnket(User user) => new Anket(Name, user);
     }
 }

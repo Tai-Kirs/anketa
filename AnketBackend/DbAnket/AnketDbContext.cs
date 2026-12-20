@@ -11,8 +11,8 @@ namespace DbAnket
 
         public AnketDbContext(DbContextOptions<AnketDbContext> options) : base(options) { }
 
-
         public DbSet<User> Users { get; set; }
+        public DbSet<UserSession> Sessions { get; set; }
 
         public DbSet<Anket> Ankets { get; set; }
         public DbSet<Category> Categories { get; set; }
@@ -33,9 +33,13 @@ namespace DbAnket
                 .HasMaxLength(255)
                 .IsRequired();
 
-                entity.Property(u => u.HashPassword)
-                .HasMaxLength(255)
-                .IsRequired();
+                entity.Property(u => u.PasswordHash)
+                .HasMaxLength(255);
+
+                entity.HasOne(u => u.Head)
+                    .WithMany(u => u.Employers)
+                    .HasForeignKey(u => u.HeadId)
+                    .OnDelete(DeleteBehavior.Restrict);
 
                 entity.Property(u => u.Role)
                 .HasConversion(
@@ -45,6 +49,18 @@ namespace DbAnket
 
                 entity.HasMany(u => u.Ankets)
                 .WithMany(a => a.Users);
+            });
+
+            modelBuilder.Entity<UserSession>(entity =>
+            {
+                entity.HasKey(us => us.Id);
+
+                entity.Property(us => us.Token)
+                .HasMaxLength(200)
+                .IsRequired();
+
+                entity.HasOne(us => us.User)
+                .WithOne(u => u.Session);
             });
 
             modelBuilder.Entity<Anket>(entity =>

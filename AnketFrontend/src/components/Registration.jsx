@@ -1,29 +1,50 @@
 import { useEffect, useState } from 'react';
+import { useForm, Controller } from 'react-hook-form';
+import { useNavigate } from 'react-router-dom';
 import './Registration.css';
 import Checkbox from './Checkbox';
 import IconInput from './IconInput';
-import eyeClosed from '../assets/icons/eye closed.svg'
-import eyeOpen from '../assets/icons/eye open.svg'
-import x from '../assets/icons/x.svg'
+import eyeClosed from '../assets/icons/eye closed.svg';
+import eyeOpen from '../assets/icons/eye open.svg';
+import x from '../assets/icons/x.svg';
 
-function Registration({ isOpen, onClose}) {
-    const [personalDataCheck, setPersonalDataCheck] = useState(false);
-    const [password, setPassword] = useState('');
+function Registration({ isOpen, onClose }) {
+    const navigate = useNavigate();
+
     const [showPassword, setShowPassword] = useState(false);
-    const [passwordConfirm, setPasswordConfirm] = useState('');
     const [showPasswordConfirm, setShowPasswordConfirm] = useState(false);
+    const [apiError, setApiError] = useState(null);
+
+    const {
+        register,
+        handleSubmit,
+        control,
+        watch,
+        reset,
+        formState: { errors, isValid, isSubmitting }
+    } = useForm({
+        mode: 'onChange',
+        defaultValues: {
+            name: '',
+            email: '',
+            password: '',
+            confirmPassword: '',
+            personalData: false
+        }
+    });
+
+    const password = watch('password');
 
     useEffect(() => {
         if (isOpen) {
             const originalStyle = window.getComputedStyle(document.body).overflow;
             document.body.style.overflow = 'hidden';
-
             return () => {
                 document.body.style.overflow = originalStyle;
             };
         }
     }, [isOpen]);
-    
+
     useEffect(() => {
         const handleEsc = (e) => {
             if (e.key === 'Escape') onClose();
@@ -32,6 +53,42 @@ function Registration({ isOpen, onClose}) {
         return () => window.removeEventListener('keydown', handleEsc);
     }, [onClose]);
 
+    const onSubmit = async (data) => {
+        setApiError(null);
+
+        try {
+            const response = await fetch('http://localhost:5000/users', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    name: data.name,
+                    email: data.email,
+                    password: data.password
+                })
+            });
+
+            if (!response.ok) {
+                const errorData = await response.json().catch(() => ({}));
+                throw new Error(errorData.message || `Ошибка сервера: ${response.status}`);
+            }
+
+            const result = await response.json();
+
+            localStorage.setItem('access_token', result.access_token);
+            localStorage.setItem('refresh_token', result.refresh_token);
+
+            reset();
+            navigate(`/account/${result.id}`);
+            onClose();
+
+        } catch (error) {
+            console.error('Ошибка регистрации:', error);
+            setApiError(error.message || 'Не удалось зарегистрироваться. Проверьте данные и попробуйте снова.');
+        }
+    };
+
     if (!isOpen) return null;
 
     return (
@@ -39,43 +96,118 @@ function Registration({ isOpen, onClose}) {
             <div className="reg-container" onClick={(e) => e.stopPropagation()}>
                 <div className='reg-content'>
                     <h1 className='reg-title'>Регистрация</h1>
-                    <img className='exit-icon' src={x} onClick={onClose}/>
-                    <form className='reg-form'>
-                            <div className='reg-fields'>
-                                <input className='reg-field' placeholder='Название компании'/>
-                                <input className='reg-field' type='email' placeholder='Электронная почта'/>
-                                <IconInput wrapperClassName='reg-fields'
+                    <img className='exit-icon' src={x} onClick={onClose} alt="Закрыть" />
+
+                    <form className='reg-form' onSubmit={handleSubmit(onSubmit)}>
+                        <div className='reg-fields'>
+                            <div className='reg-field-container'>
+                                <input
+                                    className='reg-field'
+                                    placeholder='ФИО'
+                                    {...register('name', {
+                                        required: 'Обязательное поле',
+                                        pattern: {
+                                            value: /^[a-zA-Zа-яА-ЯёЁ\s\-]+$/,
+                                            message: 'Только буквы, пробелы и дефисы'
+                                        },
+                                        onChange: (e) => {
+                                            e.target.value = e.target.value.replace(/[^a-zA-Zа-яА-ЯёЁ\s\-]/g, '');
+                                        }
+                                    })}
+                                />
+                                {errors.name && <span className="error-field">{errors.name.message}</span>}
+                            </div>
+
+                            <div className='reg-field-container'>
+                                <input
+                                    className='reg-field'
+                                    type='email'
+                                    placeholder='Электронная почта'
+                                    {...register('email', {
+                                        required: 'Обязательное поле',
+                                        pattern: {
+                                            value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
+                                            message: 'Некорректный адрес почты'
+                                        }
+                                    })}
+                                />
+                                {errors.email && <span className="error-field">{errors.email.message}</span>}
+                            </div>
+                                          
+                            <div className='reg-field-container'>
+                                <IconInput
+                                    wrapperClassName='reg-fields'
                                     className='reg-field'
                                     position='right'
                                     placeholder='Пароль'
-                                    icon = {showPassword ? eyeOpen : eyeClosed}
-                                    type= {showPassword ? 'text' : 'password'}
-                                    value = {password}
-                                    onChange ={(e) => setPassword(e.target.value)}
-                                    onIconClick={() => setShowPassword(!showPassword)}        
+                                    icon={showPassword ? eyeOpen : eyeClosed}
+                                    type={showPassword ? 'text' : 'password'}
+                                    {...register('password', {
+                                        required: 'Обязательное поле',
+                                        minLength: { value: 8, message: 'Минимум 8 символов' },
+                                        pattern: {
+                                            value: /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).+$/,
+                                            message: 'Нужны буквы в разном регистре и цифры'
+                                        }
+                                    })}
+                                    onIconClick={() => setShowPassword(!showPassword)}
                                 />
-                                <IconInput wrapperClassName='reg-fields'
+                                {errors.password && <span className="error-field">{errors.password.message}</span>}
+                            </div>
+                            
+                            <div className='reg-field-container'>
+                                <IconInput
+                                    wrapperClassName='reg-fields'
                                     className='reg-field'
                                     position='right'
-                                    placeholder='Повторите пароль'     
-                                    icon = {showPasswordConfirm ? eyeOpen : eyeClosed}
-                                    type= {showPasswordConfirm ? 'text' : 'password'}
-                                    value = {passwordConfirm}
-                                    onChange ={(e) => setPasswordConfirm(e.target.value)}
-                                    onIconClick={() => setShowPasswordConfirm(!showPasswordConfirm)}                       
+                                    placeholder='Повторите пароль'
+                                    icon={showPasswordConfirm ? eyeOpen : eyeClosed}
+                                    type={showPasswordConfirm ? 'text' : 'password'}
+                                    {...register('confirmPassword', {
+                                        required: 'Обязательное поле',
+                                        validate: (val) => val === password || 'Пароли не совпадают'
+                                    })}
+                                    onIconClick={() => setShowPasswordConfirm(!showPasswordConfirm)}
                                 />
+                                {errors.confirmPassword && <span className="error-field">{errors.confirmPassword.message}</span>}
                             </div>
-                            <div className='personal-data-container'>
-                                <Checkbox 
-                                    id="personal-data-checkbox"
-                                    label="Согласен на обработку перональных данных"
-                                    checked={personalDataCheck}
-                                    onChange={(e) => setPersonalDataCheck(e.target.checked)}
-                                />
+
+                        </div>
+                            
+                        
+                        <div className='personal-data-container'>
+                            <Controller
+                                name="personalData"
+                                control={control}
+                                rules={{
+                                    validate: (value) => value === true || 'Необходимо согласие на обработку данных'
+                                }}
+                                render={({ field }) => (
+                                    <Checkbox
+                                        id="personal-data-checkbox"
+                                        label="Согласен на обработку персональных данных"
+                                        checked={field.value}
+                                        onChange={field.onChange}
+                                    />
+                                )}
+                            />
+                        </div>
+
+                        {apiError && (
+                            <div className="api-error-message">
+                                {apiError}
                             </div>
+                        )}
+
+                        <button
+                            type="submit"
+                            className='reg-button'
+                            disabled={!isValid || isSubmitting}
+                        >
+                            {isSubmitting ? 'Регистрация...' : 'Зарегистрироваться'}
+                        </button>
                     </form>
                 </div>
-                <button className='reg-button'>Зарегистрироваться</button>
             </div>
         </div>
     );

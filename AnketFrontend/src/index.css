@@ -12,6 +12,7 @@
   font-style: normal;
   font-display: swap;
 }
+@import "tailwindcss";
 :root {
   --white-color-100: rgba(251, 250, 252, 1);
   --acsent-color-100: rgba(134, 110, 232, 1);
@@ -25,6 +26,7 @@
   --black-color-30: rgba(15, 4, 57, 0.3);
   --black-color-15: rgba(15, 4, 57, 0.15);
   --black-color-5: rgba(15, 4, 57, 0.05);
+  --error-message: #f13927;
 }
 * {
   font-family: 'Tilda Sans VF';
@@ -41,6 +43,14 @@ h1 {
 button {
   cursor: pointer;
 }
+button:disabled {
+  cursor: not-allowed;
+  background-color: var(--black-color-30);
+}
+input:focus {
+  outline: none;
+  border: var(--acsent-color-100) solid 2px;
+}
 .modal-overlay {
     position: fixed;
     top: 0;
@@ -53,4 +63,9 @@ button {
     align-items: center;
     z-index: 1000;
     animation: fadeIn 0.2s ease-out;
+}
+.error-field {
+  color: var(--error-message);
+  margin-left: 1rem;
+  font-size: 1rem;
 }

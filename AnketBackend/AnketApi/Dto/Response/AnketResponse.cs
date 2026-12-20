@@ -6,7 +6,7 @@ namespace AnketApi.Dto.Response
     public record AnketResponse(
         Int32 Id,
         String Name,
-        Status Status,
+        String Status,
         int CountOfAnswers,
         DateOnly DateLastUpdate
     ) {
@@ -15,7 +15,7 @@ namespace AnketApi.Dto.Response
             return new AnketResponse(
                     anket.Id,
                     anket.Name,
-                    anket.Status,
+                    anket.Status.ToString(),
                     anket.FilledAnkets.Count,
                     anket.DateOfLastUpdate
                 );

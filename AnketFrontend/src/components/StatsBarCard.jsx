@@ -1,32 +1,26 @@
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from 'recharts';
-import './StatsBarCard.css'
-const COLORS = {
-    friends: '#DF5F5F',
-    internet: '#AFD8F8',
-    worker: '#F5CC4A',
-    event: '#57B157'
-};
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
+import './StatsBarCard.css';
 
-const TITLES = {
-    friends: 'Сказали соседи/друзья',
-    internet: 'Из интернета',
-    worker: 'Позвонил/приходил работник',
-    event: 'На массовом мероприятии'
-}
+// Палитра цветов для ответов (циклически)
+const PALETTE = [
+    '#DF5F5F', '#AFD8F8', '#F5CC4A', '#57B157',
+    '#B19CD9', '#FFB347', '#77DD77', '#FF6961',
+    '#84B6F4', '#FDFD96', '#C3B1E1', '#F49AC2'
+];
 
-function StatsBarCard({title, data}) {
+function StatsBarCard({ title, data }) {
     const stats = data[0];
-    
-    // Считаем общую сумму
-    const total = stats.friends + stats.internet + stats.worker + stats.event;
-    
-    // Нормализуем данные в проценты
+    if (!stats) return null;
+
+    const answerKeys = Object.keys(stats).filter(k => k !== 'name');
+
+    const total = answerKeys.reduce((sum, key) => sum + (stats[key] || 0), 0);
+
     const normalizedData = [{
         name: stats.name,
-        friends: (stats.friends / total) * 100,
-        internet: (stats.internet / total) * 100,
-        worker: (stats.worker / total) * 100,
-        event: (stats.event / total) * 100
+        ...Object.fromEntries(
+            answerKeys.map(key => [key, total > 0 ? (stats[key] / total) * 100 : 0])
+        )
     }];
 
     return (
@@ -43,54 +37,63 @@ function StatsBarCard({title, data}) {
                         >
                             <XAxis type="number" hide />
                             <YAxis type="category" hide />
-                            
-                            <Tooltip 
+                            <Tooltip
                                 cursor={{ fill: 'transparent' }}
-                                contentStyle={{ display: 'none'}}
+                                contentStyle={{ display: 'none' }}
                             />
-                            <Bar dataKey="friends" stackId="a" fill={COLORS.friends} radius={[10, 0, 0, 10]} />
-                            <Bar dataKey="internet" stackId="a" fill={COLORS.internet} />
-                            <Bar dataKey="worker" stackId="a" fill={COLORS.worker}/>
-                            <Bar dataKey="event" stackId="a" fill={COLORS.event} radius={[0, 10, 10, 0]} />
+                            {answerKeys.map((key, index) => (
+                                <Bar
+                                    key={key}
+                                    dataKey={key}
+                                    stackId="a"
+                                    fill={PALETTE[index % PALETTE.length]}
+                                    radius={
+                                        index === 0 ? [10, 0, 0, 10] :
+                                        index === answerKeys.length - 1 ? [0, 10, 10, 0] :
+                                        [0, 0, 0, 0]
+                                    }
+                                />
+                            ))}
                         </BarChart>
                     </ResponsiveContainer>
                 </div>
+
                 <div className='answers-container'>
                     <div className='var-container'>
-                        <div className='variant'>
-                            <div className='color-circle'>
-                                <div className='color' style={{backgroundColor: COLORS.friends}} />
+                        {answerKeys.slice(0, Math.ceil(answerKeys.length / 2)).map((key, index) => (
+                            <div className='variant' key={key}>
+                                <div className='color-circle'>
+                                    <div
+                                        className='color'
+                                        style={{ backgroundColor: PALETTE[index % PALETTE.length] }}
+                                    />
+                                </div>
+                                <span>{key}</span>
+                                <span>{stats[key]}</span>
                             </div>
-                            <span>{TITLES.friends}</span>
-                            <span>{stats.friends}</span>
-                        </div>
-                        <div className='variant'>
-                            <div className='color-circle'>
-                                <div className='color' style={{backgroundColor: COLORS.internet}} />
-                            </div>
-                            <span>{TITLES.internet}</span>
-                            <span>{stats.internet}</span>
-                        </div>
+                        ))}
                     </div>
                     <div className='var-container'>
-                        <div className='variant'>
-                            <div className='color-circle'>
-                                <div className='color' style={{backgroundColor: COLORS.worker}} />
+                        {answerKeys.slice(Math.ceil(answerKeys.length / 2)).map((key, index) => (
+                            <div className='variant' key={key}>
+                                <div className='color-circle'>
+                                    <div
+                                        className='color'
+                                        style={{
+                                            backgroundColor: PALETTE[
+                                                (index + Math.ceil(answerKeys.length / 2)) % PALETTE.length
+                                            ]
+                                        }}
+                                    />
+                                </div>
+                                <span>{key}</span>
+                                <span>{stats[key]}</span>
                             </div>
-                            <span>{TITLES.worker}</span>
-                            <span>{stats.worker}</span>
-                        </div>
-                        <div className='variant'>
-                            <div className='color-circle'>
-                                <div className='color' style={{backgroundColor: COLORS.event}} />
-                            </div>
-                            <span>{TITLES.event}</span>
-                            <span>{stats.event}</span>
-                        </div>
+                        ))}
                     </div>
                 </div>
-            </div>        
-        </div>       
+            </div>
+        </div>
     );
 }
 

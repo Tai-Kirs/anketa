@@ -1,9 +1,55 @@
+.anketa-header-container {
+    border: solid var(--black-color-30);
+    border-width: 0 0 1px 0;
+    padding: 2.5rem 3.75rem 2.5rem 3.75rem;
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    gap: 0.5rem;
+    flex-shrink: 0;
+}
+.name-container {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+.anketa-name {
+    font-size: 2.25rem;
+    border: none;
+    color: var(--black-color-100);
+    margin: 0;
+}
+.anketa-name:focus {
+    outline: none;
+    border: none;
+}
+.publish-button {
+    height: fit-content;
+    width: fit-content;
+    display: flex;
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+    gap: 0.5rem;
+    background-color: var(--acsent-color-100);
+    padding: 0.5rem 2rem;
+    border: none;
+    border-radius: 40px;
+    font-size: 1.25rem;
+    color: var(--white-color-100);
+    cursor: pointer;
+}
+.publish-button-icon {
+    width: 24px;
+    height: 24px;
+}
 .create-anket {
     display: flex;
     flex-direction: row;
 }
 .content-container {
     width: 20%;
+    height: fit-content;
     background-color: var(--acsent-color-5);
     display: flex;
     flex-direction: column;
@@ -50,7 +96,4 @@
     border-radius: 40px;
     font-size: 1.5rem;
     transition: 0.2s;
-}
-.add-question-button:hover {
-    background-color: var(--acsent-color-50);
 }

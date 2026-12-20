@@ -20,8 +20,6 @@ namespace AnketApi.Services
 
             await dbContext.Answers.AddAsync(answer);
             await dbContext.SaveChangesAsync();
-
-
         }
 
         public Task GetAllAsync(Guid questionId)

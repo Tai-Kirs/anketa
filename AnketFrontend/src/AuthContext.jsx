@@ -17,10 +17,9 @@ export const AuthProvider = ({ children }) => {
                 const decoded = jwtDecode(token);
 
                 setUser({
-                    id: decoded.userId,
+                    id: Number(decoded.userId),
                     role: decoded.role,
-                    email: decoded.sub,
-                    companyId: decoded.companyId
+                    email: decoded.sub
                 });
             } catch (error) {
                 console.error("Невалидный токен", error);

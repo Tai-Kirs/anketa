@@ -1,56 +1,70 @@
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import { useMemo } from 'react';
 
-const data = [
-    { name: '01.09', answers: 4 },
-    { name: '02.09', answers: 7 },
-    { name: '03.09', answers: 3 },
-    { name: '04.09', answers: 4 },
-    { name: '05.09', answers: 7 },
-    { name: '06.09', answers: 3 },
-    { name: '07.09', answers: 4 },
-    { name: '08.09', answers: 7 },
-    { name: '09.09', answers: 3 },
-    { name: '10.09', answers: 4 },
-    { name: '11.09', answers: 7 },
-    { name: '12.09', answers: 12 },
-    { name: '13.09', answers: 4 },
-    { name: '14.09', answers: 7 },
-    { name: '15.09', answers: 3 },
-    { name: '16.09', answers: 4 },
-    { name: '17.09', answers: 7 },
-    { name: '18.10', answers: 3 },
-    { name: '19.10', answers: 4 },
-    { name: '20.10', answers: 7 },
-    { name: '21.10', answers: 3 },
-    { name: '22.10', answers: 16 },
-    { name: '23.10', answers: 7 },
-    { name: '24.10', answers: 14 },    
-];
+function StatsChart({ answers = [] }) {
+    const data = useMemo(() => {
+        if (!answers.length) return [];
 
-function StatsChart() {
+        const dateMap = new Map();
+
+        answers.forEach(filledAnket => {
+            const date = filledAnket.createdAt;
+            if (!date) return;
+
+            const [year, month, day] = date.split('-');
+            const formatted = `${day}.${month}`;
+
+            dateMap.set(formatted, (dateMap.get(formatted) || 0) + 1);
+        });
+
+        // Сортируем по дате (месяц → день)
+        return Array.from(dateMap.entries())
+            .map(([name, count]) => ({ name, answers: count }))
+            .sort((a, b) => {
+                const [dayA, monthA] = a.name.split('.').map(Number);
+                const [dayB, monthB] = b.name.split('.').map(Number);
+                if (monthA !== monthB) return monthA - monthB;
+                return dayA - dayB;
+            });
+    }, [answers]);
+
+    if (data.length === 0) {
+        return (
+            <div style={{ width: '100%', height: 400, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <span style={{ color: 'var(--black-color-50)', fontSize: '1.5rem' }}>Нет данных для отображения</span>
+            </div>
+        );
+    }
+
     return (
         <div style={{ width: '100%', height: 400 }}>
             <ResponsiveContainer>
                 <LineChart data={data}>
-                    <CartesianGrid strokeX="var(--black-color-5)" vertical={false}/>
-                    <XAxis 
+                    <CartesianGrid strokeX="var(--black-color-5)" vertical={false} />
+                    <XAxis
                         dataKey="name"
                         interval="equidistantPreserveStart"
                         stroke="var(--black-color-50)"
-                        tick={{fill: 'var(--black-color-100)', fontSize: '0.875rem'}}
+                        tick={{ fill: 'var(--black-color-100)', fontSize: '0.875rem' }}
                         dy={8}
-                        />
-                    <YAxis
-                        tick={{fill: 'var(--black-color-100)', fontSize: '0.875rem'}} 
-                        stroke="var(--black-color-50)"
-                        dx={-4} />
-                    <Tooltip 
-                        contentStyle={{ backgroundColor: 'var(--white-color-100)', borderRadius: '16px', border: 'none', boxShadow: '0 2px 10px rgba(0,0,0,0.1)' }}
                     />
-                    <Line 
-                        type="linear" 
-                        dataKey="answers" 
-                        stroke="var(--acsent-color-100)" 
+                    <YAxis
+                        tick={{ fill: 'var(--black-color-100)', fontSize: '0.875rem' }}
+                        stroke="var(--black-color-50)"
+                        dx={-4}
+                    />
+                    <Tooltip
+                        contentStyle={{
+                            backgroundColor: 'var(--white-color-100)',
+                            borderRadius: '16px',
+                            border: 'none',
+                            boxShadow: '0 2px 10px rgba(0,0,0,0.1)'
+                        }}
+                    />
+                    <Line
+                        type="linear"
+                        dataKey="answers"
+                        stroke="var(--acsent-color-100)"
                         strokeWidth={3}
                         dot={{ r: 4, fill: 'var(--white-color-100)', strokeWidth: 2 }}
                     />
@@ -60,4 +74,4 @@ function StatsChart() {
     );
 }
 
-export default StatsChart
+export default StatsChart;

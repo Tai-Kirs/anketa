@@ -38,10 +38,15 @@ namespace AnketApi.Services
 
         public async Task<List<AnketResponse>> GetAllAsync()
         {
-            var response = await dbContext.Ankets.Include(a => a.FilledAnkets)
+            return await dbContext.Ankets.Include(a => a.FilledAnkets)
                 .Select(a => AnketResponse.ToResponse(a)).ToListAsync();
+        }
 
-            return response;
+        public async Task<List<AnketResponse>> GetAllByUserIdAsync(int userId)
+        {
+            return await dbContext.Ankets.Include(a => a.FilledAnkets)
+                .Where(a => a.Users.Any(u => u.Id == userId))
+                .Select(a => AnketResponse.ToResponse(a)).ToListAsync();
         }
 
         public async Task<AnketProfileResponse> GetByIdAsync(int id)
@@ -61,7 +66,11 @@ namespace AnketApi.Services
 
         private async Task<AnketResponse> CreateAnket(AnketRequest request)
         {
-            var anket = request.ToAnket();
+            var user = await dbContext.Users.FindAsync(request.Userid);
+            if (user == null)
+                throw new InvalidOperationException("User not found");
+
+            var anket = request.ToAnket(user);
 
             await dbContext.Ankets.AddAsync(anket);
             await dbContext.SaveChangesAsync();

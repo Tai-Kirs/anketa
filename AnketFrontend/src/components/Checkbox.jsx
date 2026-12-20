@@ -2,7 +2,7 @@ import './Checkbox.css';
 import checkboxEmpty from '../assets/icons/checkbox-empty.svg';
 import checkboxChecked from '../assets/icons/checkbox-checked.svg';
 
-function Checkbox({ label, checked, onChange, id, disabled = false }) {
+function Checkbox({ label, checked, onChange, id, labelClassName, disabled = false }) {
     return (
         <label className={`custom-checkbox ${disabled ? 'disabled' : ''}`} htmlFor={id}>
             <input
@@ -19,7 +19,7 @@ function Checkbox({ label, checked, onChange, id, disabled = false }) {
                 alt={checked ? 'Отмечено' : 'Не отмечено'}
             />
 
-            <span className="checkbox-label">{label}</span>
+            <span className={`checkbox-label ${labelClassName || ''}`}>{label}</span>
         </label>
     );
 }
