@@ -53,11 +53,6 @@
     padding: 0.5rem;
     transition: 0.2s;
 }
-.anket-button:hover {
-    background-color: var(--black-color-15);
-    cursor: pointer;
-    border-color: var(--acsent-color-30);
-}
 .anket-image {
     width: 24px;
     height: 24px;
@@ -74,9 +69,6 @@
     justify-content: flex-start;
     flex-shrink: 0;
     transition: 0.25s;
-}
-.auth-button:hover {
-    background-color: var(--black-color-50);
     cursor: pointer;
 }
 .auth-image {

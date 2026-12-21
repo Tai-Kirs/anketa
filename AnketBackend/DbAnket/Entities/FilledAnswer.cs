@@ -7,5 +7,13 @@
 
         public Answer Answer { get; set; } = null!;
         public FilledQuestion FilledQuestion { get; set; } = null!;
+
+        private FilledAnswer() { }
+
+        public FilledAnswer(Answer answer)
+        {
+            Answer = answer;
+            Name = answer.Name;
+        }
     }
 }

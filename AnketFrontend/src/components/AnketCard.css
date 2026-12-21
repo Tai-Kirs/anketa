@@ -11,7 +11,7 @@
 }
 .anket-container:hover {
     cursor: pointer;
-    transform: scale(1.02);
+    background-color: var(--acsent-color-5);
 }
 .anket-container .top-container {
     display: flex;

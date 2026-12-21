@@ -1,22 +1,25 @@
 import { useNavigate } from 'react-router-dom'
 import { useState } from 'react'
+import { useAuth } from '../AuthContext.jsx'
 import './Header.css'
 import { NavLink } from 'react-router-dom'
 import logo from '../assets/icons/logo.svg'
 import plus from '../assets/icons/plus.svg'
-import user from '../assets/icons/user.svg'
+import userIcon from '../assets/icons/user.svg'
 import Registration from './Registration'
 
 function Header() {
-    const [isRegistartionOpen, setIsRegistartionOpen] = useState(false);
+    const { user } = useAuth();
     const navigate = useNavigate();
+
+    const [isRegistartionOpen, setIsRegistartionOpen] = useState(false);
 
     return(
         <div className="header">
             <div className="left-section">
                 <img className="logo" src={logo} />
                 <div className="nav-links">
-                    <NavLink to="/" className="link-ankets" end>
+                    <NavLink to="/ankets" className="link-ankets" end>
                         Список анкет
                     </NavLink>
                 </div>
@@ -25,10 +28,21 @@ function Header() {
                 <button className="anket-button" onClick={() => navigate("/anket/create")}>
                     <img className="anket-image" src={plus} />
                 </button>
-                <button className="auth-button" onClick={() => setIsRegistartionOpen(true)}>
-                    <img className="auth-image" src={user} />
-                    <span className="auth-text">Вход</span>
-                </button>
+                
+                {user ? (
+                    <button className="auth-button" onClick={() => navigate(`/account/${user?.id}`)}>
+                        <img className="auth-image" src={userIcon} />
+                        <span className="auth-text">
+                            Профиль
+                        </span>
+                    </button>
+                ) : (
+                    <button className="auth-button" onClick={() => setIsRegistartionOpen(true)}>
+                        <img className="auth-image" src={userIcon} />
+                        <span className="auth-text">Вход</span>
+                    </button>
+                )}
+
             </div>
 
             <Registration

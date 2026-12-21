@@ -8,5 +8,6 @@ namespace AnketApi.Interfaces
         Task<AnketResponse> CreateAsync(AnketRequest request);
         Task<List<AnketResponse>> GetAllAsync();
         Task<AnketProfileResponse> GetByIdAsync(int id);
+        Task<List<AnketResponse>> GetAllByUserIdAsync(int userId);
     }
 }

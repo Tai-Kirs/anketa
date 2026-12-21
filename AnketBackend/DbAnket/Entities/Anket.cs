@@ -7,7 +7,7 @@ namespace DbAnket.Entities
     {
         public Int32 Id { get; set; }
         public String Name { get; set; } = null!;
-        public Status Status { get; set; } = Status.UNPUBLISH;
+        public Status Status { get; set; } = Status.PUBLISH;
         public DateOnly DateOfLastUpdate { get; set; } = DateOnly.FromDateTime(DateTime.Now);
 
         public List<Category> Categories { get; set; } = new();
@@ -17,13 +17,14 @@ namespace DbAnket.Entities
 
         private Anket() { }
 
-        public Anket(String name) : this(name, Status.UNPUBLISH, DateOnly.FromDateTime(DateTime.Now)) { }
+        public Anket(String name, User user) : this(name, user, Status.PUBLISH, DateOnly.FromDateTime(DateTime.Now)) { }
 
-        public Anket(String name, Status status) : this(name, status, DateOnly.FromDateTime(DateTime.Now)) { }
+        public Anket(String name, User user, Status status) : this(name, user, status, DateOnly.FromDateTime(DateTime.Now)) { }
 
-        public Anket(String name, Status status, DateOnly dateOfLastUpdate)
+        public Anket(String name, User user, Status status, DateOnly dateOfLastUpdate)
         {
             Name = name;
+            Users = new List<User> { user };
             Status = status;
             DateOfLastUpdate = dateOfLastUpdate;
         }

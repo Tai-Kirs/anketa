@@ -7,5 +7,13 @@
 
         public Anket Anket { get; set; } = null!;
         public List<FilledQuestion> FilledQuestions { get; set; } = null!;
+
+        private FilledAnket() { }
+
+        public FilledAnket(Anket anket)
+        {
+            Anket = anket;
+            FilledQuestions = anket.Questions.Select(q => new FilledQuestion(q)).ToList();
+        }
     }
 }

@@ -1,0 +1,9 @@
+**/bin/
+**/obj/
+**/.vs/
+Tests/
+.git/
+.gitignore
+*.md
+docker-compose.yaml
+Dockerfile
