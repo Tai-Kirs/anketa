@@ -1,0 +1,71 @@
+.top-container {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+.input-title {
+    color: var(--black-color-100);
+    font-size: 1.625rem;
+}
+.input-container {
+    display: flex;
+    flex-direction: row;
+    gap: 1rem;
+}
+.input-date {
+    padding: 0.5rem 0.75rem 0.5rem 1rem;
+    border: 1px solid var(--black-color-30);
+    border-radius: 30px;
+}
+.input-container .buttons-container {
+    display: flex;
+    flex-direction: row;
+    justify-content: left;
+    gap: 0.5rem;
+}
+.diagram-button {
+    background-color: var(--acsent-color-100);
+    color: var(--white-color-100);
+    padding: 0.5rem 1rem;
+    border: 2px solid var(--acsent-color-100);
+    border-radius: 32px;
+    font-size: 1.25rem;
+}
+.fz-button {
+    background-color: var(--acsent-color-10);
+    color: var(--black-color-100);
+    padding: 0.5rem 1rem;
+    border: 2px solid var(--acsent-color-100);
+    border-radius: 32px;
+    font-size: 1.25rem;
+}
+.excel-export-button {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    background-color: var(--black-color-5);
+    color: var(--black-color-100);
+    padding: 0.5rem 1rem 0.5rem 0.75rem;
+    border-radius: 32px;
+    font-size: 1.25rem;
+}
+.stats-container {
+    display: flex;
+    flex-direction: column;
+    gap: 2.5rem;
+}
+.stats-chart-container {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+.stats-title {
+    color: var(--black-color-100);
+    font-size: 1.625rem;
+    font-weight: 400;
+}
+.bars-container {
+    display: flex;
+    flex-direction: column;
+    gap: 1.75rem;
+}

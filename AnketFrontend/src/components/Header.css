@@ -1,0 +1,91 @@
+.header {
+    border-style: solid;
+    border-color: var(--acsent-color-100);
+    border-width: 0px 0px 1px 0px;
+    padding: 0.75rem 3.75rem;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    position: relative;
+}
+.left-section {
+    display: flex;
+    flex-direction: row;
+    gap: 2rem;
+    align-items: center;
+    justify-content: flex-start;
+    position: relative;
+}
+.nav-links {
+    display: flex;
+    font-size: 1.5rem;
+    gap: 2rem;
+}
+.link-ankets {
+    color: var(--black-color-70);
+    text-decoration: none;
+    transition: all 0.2s;
+}
+.link-ankets.active {
+    color: var(--black-color-100);
+}
+@media (max-width: 810px) {
+    .nav-links .link-ankets {
+        display: none;
+    }
+}
+.right-section {
+    display: flex;
+    flex-direction: row;
+    gap: 1.25rem;
+    align-items: center;
+    justify-content: flex-start;
+    position: relative;
+}
+.anket-button {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background-color: var(--white-color-100);
+    border: 3px solid var(--acsent-color-100);
+    border-radius: 50%;
+    padding: 0.5rem;
+    transition: 0.2s;
+}
+.anket-button:hover {
+    background-color: var(--black-color-15);
+    cursor: pointer;
+    border-color: var(--acsent-color-30);
+}
+.anket-image {
+    width: 24px;
+    height: 24px;
+}
+.auth-button {
+    background: var(--acsent-color-100);
+    border: none;
+    border-radius: 32px;
+    padding: 0.5rem 1rem 0.5rem 0.75rem;
+    display: flex;
+    flex-direction: row;
+    gap: 0.5rem;
+    align-items: center;
+    justify-content: flex-start;
+    flex-shrink: 0;
+    transition: 0.25s;
+}
+.auth-button:hover {
+    background-color: var(--black-color-50);
+    cursor: pointer;
+}
+.auth-image {
+    flex-shrink: 0;
+    width: 24px;
+    height: auto;
+    max-width: 100%;
+}
+.auth-text {
+    color: var(--white-color-100);
+    font-size: 1.25rem;
+}
