@@ -56,7 +56,7 @@ function ListOfAnketsPage() {
         }
     }, [user?.id]);
 
-    // ✅ Фильтрация по названию (регистронезависимая, частичное совпадение)
+
     const filteredAnkets = useMemo(() => {
         if (!searchQuery.trim()) return ankets;
 

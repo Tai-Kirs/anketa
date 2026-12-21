@@ -38,6 +38,12 @@ namespace AnketApi.Services
 
         public async Task<List<AnketResponse>> GetAllAsync()
         {
+            return await dbContext.Ankets.AsNoTracking().Include(a => a.FilledAnkets)
+                .Select(a => AnketResponse.ToResponse(a)).ToListAsync();
+        }
+
+        public async Task<List<AnketResponse>> GetAllWithTrackingAsync()
+        {
             return await dbContext.Ankets.Include(a => a.FilledAnkets)
                 .Select(a => AnketResponse.ToResponse(a)).ToListAsync();
         }
