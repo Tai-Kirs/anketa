@@ -1,5 +1,4 @@
 services:
-  # ---------- База данных ----------
   db:
     image: postgres:15-alpine
     container_name: anket_db
@@ -20,7 +19,6 @@ services:
     networks:
       - anket_network
 
-  # ---------- Backend (ASP.NET Core) ----------
   backend:
     build:
       context: ./AnketBackend
@@ -38,11 +36,10 @@ services:
     networks:
       - anket_network
 
-  # ---------- Frontend (React) ----------
   frontend:
     build:
-      context: ./AnketFrontend     # ← папка React
-      dockerfile: Dockerfile       # ← AnketFrontend/Dockerfile
+      context: ./AnketFrontend
+      dockerfile: Dockerfile
     container_name: anket_frontend
     restart: unless-stopped
     ports:

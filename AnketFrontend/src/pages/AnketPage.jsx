@@ -1,141 +1,305 @@
-import { useParams } from "react-router-dom";
-import { useState, useEffect, useMemo } from "react";
+import { Link, useParams } from 'react-router-dom';
+import { useState, useEffect, useMemo } from 'react';
 import DateRangePickerWrapper from '../components/DateRangePickerWrapper';
-import excel from '../assets/icons/excel.svg';
-import StatsChart from "../components/StatsChart";
-import StatsBarCard from "../components/StatsBarCard";
+import StatsChart from '../components/StatsChart';
+import StatsBarCard from '../components/StatsBarCard';
+import AuthRequired from '../components/AuthRequired';
+import { useSeo } from '../utils/seo';
+import { useAuth } from '../AuthContext';
+import {
+    buildCsv,
+    buildQuestionStats,
+    collectQuestions,
+    filterAnswersByRange,
+    formatPercent,
+    getOverallScore
+} from '../utils/analytics';
+
+const DEFAULT_RANGE = { from: '', to: '', label: 'За всё время', preset: 'all' };
 
 function AnketPage() {
     const { id } = useParams();
+    const { user } = useAuth();
 
     const [anket, setAnket] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
+    const [dateRange, setDateRange] = useState(DEFAULT_RANGE);
+    const [activeTab, setActiveTab] = useState('charts');
+
+    useSeo({
+        title: anket ? `Результаты: ${anket.name}` : 'Просмотр результатов',
+        description: anket
+            ? `Статистика анкеты «${anket.name}»: диаграммы, баллы, фильтр по датам и экспорт в Excel.`
+            : 'Просмотр результатов анкетирования в диаграммах и сводной таблице.',
+        path: id ? `/anket/${id}` : '/ankets'
+    });
 
     useEffect(() => {
-        if (!id) return;
+        if (!id || !user?.id) return undefined;
 
+        let ignore = false;
         setLoading(true);
         setError(null);
+        setDateRange(DEFAULT_RANGE);
+        setActiveTab('charts');
 
         fetch(`http://localhost:5000/anket/${id}`, {
             headers: {
                 'Authorization': `Bearer ${localStorage.getItem('access_token')}`
             }
         })
-            .then(response => {
+            .then((response) => {
                 if (!response.ok) {
                     if (response.status === 404) throw new Error('Анкета не найдена');
                     throw new Error(`Ошибка сервера: ${response.status}`);
                 }
                 return response.json();
             })
-            .then(data => setAnket(data))
-            .catch(err => {
-                console.error('Ошибка загрузки анкеты:', err);
-                setError(err.message);
+            .then((data) => {
+                if (!ignore) setAnket(data);
             })
-            .finally(() => setLoading(false));
-    }, [id]);
+            .catch((err) => {
+                console.error('Ошибка загрузки анкеты:', err);
+                if (!ignore) setError(err.message);
+            })
+            .finally(() => {
+                if (!ignore) setLoading(false);
+            });
 
-    const handleDateChange = (range) => {
-        console.log('Выбранный диапазон:', range);
+        return () => {
+            ignore = true;
+        };
+    }, [id, user?.id]);
+
+    const allAnswers = useMemo(() => anket?.answers ?? [], [anket]);
+    const allQuestions = useMemo(
+        () => collectQuestions(allAnswers, anket?.questions),
+        [allAnswers, anket?.questions]
+    );
+
+    const filteredAnswers = useMemo(
+        () => filterAnswersByRange(allAnswers, dateRange),
+        [allAnswers, dateRange]
+    );
+
+    const questionStats = useMemo(
+        () => buildQuestionStats(allQuestions, filteredAnswers),
+        [allQuestions, filteredAnswers]
+    );
+
+    const uniqueDays = useMemo(
+        () => new Set(
+            filteredAnswers
+                .map((answer) => String(answer.createdAt ?? '').slice(0, 10))
+                .filter(Boolean)
+        ).size,
+        [filteredAnswers]
+    );
+
+    const overallScore = useMemo(
+        () => getOverallScore(filteredAnswers, anket?.questions),
+        [filteredAnswers, anket?.questions]
+    );
+
+    const handleExport = () => {
+        const csv = buildCsv(allQuestions, filteredAnswers);
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `anketa-${id}-answers.csv`;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(url);
     };
 
-    const questionsStats = useMemo(() => {
-        if (!anket?.answers) return [];
+    const kpis = [
+        { label: 'Всего ответов', value: filteredAnswers.length },
+        { label: 'Вопросов в анкете', value: allQuestions.length },
+        { label: 'Дней с ответами', value: uniqueDays }
+    ];
 
-        const questionMap = new Map();
-
-        anket.answers.forEach(filledAnket => {
-            filledAnket.filledQuestions.forEach(fq => {
-                if (!questionMap.has(fq.name)) {
-                    questionMap.set(fq.name, {});
-                }
-                const stats = questionMap.get(fq.name);
-                fq.answers.forEach(answer => {
-                    stats[answer] = (stats[answer] || 0) + 1;
-                });
-            });
+    if (overallScore.hasScores && overallScore.avgScore !== null) {
+        kpis.push({
+            label: 'Средний балл',
+            value: overallScore.maxPossibleScore > 0
+                ? `${overallScore.avgScore} / ${overallScore.maxPossibleScore}`
+                : overallScore.avgScore
         });
-
-        return Array.from(questionMap.entries()).map(([title, counts]) => ({
-            title,
-            data: [{ name: title, ...counts }]
-        }));
-    }, [anket]);
-
-    if (loading) {
-        return (
-            <div className="flex items-center justify-center h-screen">
-                Загрузка анкеты...
-            </div>
-        );
     }
 
-    if (error || !anket) {
+    if (!user) {
         return (
-            <div className="flex flex-col items-center justify-center h-screen gap-4">
-                <p className="text-xl">Не удалось загрузить анкету</p>
-                <p className="text-red-500">{error}</p>
-            </div>
+            <AuthRequired
+                title="Просмотр результатов"
+                subtitle="Войдите или зарегистрируйтесь, чтобы просматривать результаты анкет"
+                message="Вы не вошли в профиль. Войдите или зарегистрируйтесь, чтобы увидеть результаты анкеты."
+            />
         );
     }
 
     return (
         <>
-            <div className="border-b border-black-30 px-[3.75rem] py-[2.5rem] flex flex-col items-start gap-2">
-                <h1 className="text-3xl font-bold m-0">Просмотр результатов</h1>
-                <span className="text-xl">
-                    Выберите диапазон дат для просмотра результатов анкетирования и просмотрите статистику в виде диаграмм, либо экспортируйте в Excel для детального анализа
+            <div className="page-head-border">
+                <div className="head-back-row">
+                    <Link to="/ankets" className="back-link">← К списку анкет</Link>
+                </div>
+                <h1 className="page-title">Просмотр результатов</h1>
+                <span className="page-subtitle">
+                    Выберите диапазон дат для просмотра результатов анкетирования и изучите статистику
+                    в виде диаграмм, либо экспортируйте в Excel для детального анализа
                 </span>
             </div>
 
-            <div className="flex flex-col gap-8 px-[3.75rem] py-[2.5rem] pb-[10rem]">
-                <div className="flex flex-col gap-6">
-                    <span className="text-[1.625rem] text-black-100">
-                        Статистика по: <b>{anket.name}</b>
-                    </span>
+            <div className="page-body">
+                {loading && <div className="empty-state">Загрузка анкеты...</div>}
 
-                    <div className="flex flex-row gap-4 items-center">
-                        <DateRangePickerWrapper onDateChange={handleDateChange} />
+                {!loading && (error || !anket) && (
+                    <div className="empty-center">
+                        <p className="empty-state">Не удалось загрузить анкету</p>
+                        <p className="error-field">{error}</p>
+                        <Link className="primary-pill-btn" to="/ankets">К списку анкет</Link>
+                    </div>
+                )}
 
-                        <div className="flex flex-row justify-start gap-2">
-                            <button 
-                                className="bg-[var(--acsent-color-100)] text-[var(--white-color-100)] py-2 px-4 border-2 border-[var(--acsent-color-100)] rounded-full text-xl hover:opacity-90 transition-opacity"
-                            >
-                                Диаграммы
-                            </button>
-                            {/* <button className="bg-acsent-10 text-black-100 py-2 px-4 border-2 border-acsent-100 rounded-full text-xl">
-                                442-ФЗ
-                            </button>
-                            <button className="flex items-center gap-2 bg-black-5 text-black-100 py-2 px-4 pl-3 rounded-full text-xl">
-                                <img className="w-5 h-5" src={excel} alt="Excel" />
-                                <span>Экспорт в Excel</span>
-                            </button> */}
+                {!loading && !error && anket && (
+                    <div className="ac-root">
+                        <div className="ac-toolbar-head">
+                            <div className="ac-subtitle-row">
+                                <span className="ac-subtitle">
+                                    Статистика по: <strong>{anket.name}</strong>
+                                </span>
+                                <Link className="ac-fill-link" to={`/anket/${id}/fill`}>
+                                    Пройти анкету →
+                                </Link>
+                            </div>
+
+                            <div className="ac-controls">
+                                <DateRangePickerWrapper value={dateRange} onChange={setDateRange} />
+
+                                <div className="ac-tabs">
+                                    <div
+                                        className="flex flex-wrap items-center gap-[0.6rem]"
+                                        role="tablist"
+                                        aria-label="Разделы статистики"
+                                    >
+                                        <button
+                                            type="button"
+                                            role="tab"
+                                            aria-selected={activeTab === 'charts'}
+                                            className={`ac-pill ${activeTab === 'charts' ? 'is-active' : ''}`}
+                                            onClick={() => setActiveTab('charts')}
+                                        >
+                                            Диаграммы
+                                        </button>
+                                        <button
+                                            type="button"
+                                            role="tab"
+                                            aria-selected={activeTab === 'summary'}
+                                            className={`ac-pill ${activeTab === 'summary' ? 'is-active' : ''}`}
+                                            onClick={() => setActiveTab('summary')}
+                                        >
+                                            Сводка и баллы
+                                        </button>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        className="ac-pill ac-pill-export"
+                                        onClick={handleExport}
+                                    >
+                                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                                            <path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" />
+                                        </svg>
+                                        <span>Экспорт в Excel</span>
+                                    </button>
+                                </div>
+                            </div>
                         </div>
-                    </div>
-                </div>
 
-                <div className="flex flex-col gap-10">
-                    <div className="flex flex-col gap-6">
-                        <h1 className="text-[1.625rem] text-black-100 font-normal">
-                            Статистика ответов
-                        </h1>
-                        <StatsChart answers={anket.answers || []} />
-                    </div>
+                        <div className="ac-kpi-grid">
+                            {kpis.map((kpi) => (
+                                <div className="ac-kpi-card" key={kpi.label}>
+                                    <span className="ac-kpi-label">{kpi.label}</span>
+                                    <strong className="ac-kpi-value">{kpi.value}</strong>
+                                </div>
+                            ))}
+                        </div>
 
-                    {/* Bars */}
-                    <div className="flex flex-col gap-7">
-                        {questionsStats.map((q, index) => (
-                            <StatsBarCard
-                                key={index}
-                                title={q.title}
-                                data={q.data}
-                            />
-                        ))}
+                        {activeTab === 'charts' && (
+                            <div className="ac-panel">
+                                <div className="ac-line-section">
+                                    <h2 className="ac-section-title">Статистика ответов</h2>
+                                    <div className="ac-line-wrap">
+                                        <StatsChart answers={filteredAnswers} dateRange={dateRange} />
+                                    </div>
+                                </div>
+
+                                <div className="ac-bars-list">
+                                    {questionStats.length === 0 ? (
+                                        <div className="ac-empty-box">В анкете пока нет вопросов с ответами</div>
+                                    ) : (
+                                        questionStats.map((question) => (
+                                            <StatsBarCard key={question.title} question={question} />
+                                        ))
+                                    )}
+                                </div>
+                            </div>
+                        )}
+
+                        {activeTab === 'summary' && (
+                            <div className="ac-panel">
+                                <div className="ac-summary-table-wrap">
+                                    <h2 className="ac-section-title" style={{ marginBottom: '1rem' }}>
+                                        Сводная таблица и баллы
+                                    </h2>
+                                    <table className="ac-summary-table">
+                                        <thead>
+                                            <tr>
+                                                <th>№</th>
+                                                <th>Вопрос</th>
+                                                <th>Тип</th>
+                                                <th>Ответов</th>
+                                                <th>Популярный вариант</th>
+                                                <th>Ср. балл</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {questionStats.length === 0 ? (
+                                                <tr>
+                                                    <td colSpan={6}>Нет данных</td>
+                                                </tr>
+                                            ) : (
+                                                questionStats.map((question, index) => {
+                                                    const topOption = [...question.options].sort((a, b) => b.count - a.count)[0];
+                                                    return (
+                                                        <tr key={question.title}>
+                                                            <td>{index + 1}</td>
+                                                            <td><strong>{question.title}</strong></td>
+                                                            <td>{question.type === 1 ? 'Несколько' : question.type === 0 ? 'Один' : '—'}</td>
+                                                            <td>{question.responses}</td>
+                                                            <td>
+                                                                {topOption
+                                                                    ? `${topOption.name} (${formatPercent(topOption.percent)}%)`
+                                                                    : '—'}
+                                                            </td>
+                                                            <td>
+                                                                {question.isScore && question.avgScore !== null
+                                                                    ? <strong>{question.avgScore}</strong>
+                                                                    : '—'}
+                                                            </td>
+                                                        </tr>
+                                                    );
+                                                })
+                                            )}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        )}
                     </div>
-                </div>
+                )}
             </div>
         </>
     );

@@ -1,4 +1,4 @@
-﻿using AnketApi.Dto.Requests;
+using AnketApi.Dto.Requests;
 using AnketApi.Interfaces;
 using AnketApi.Services;
 using DbAnket;
@@ -210,6 +210,74 @@ public class AuthServiceTests
         var result = await _authService.LogoutAsync("nonexistent");
 
         Assert.That(result, Is.False);
+    }
+
+    #endregion
+
+    #region Session reuse
+
+    [Test]
+    public async Task LoginAsync_Twice_ReusesSingleSessionRow()
+    {
+        var password = "Password123!";
+        var user = new User("Иван", "ivan@test.com", BCrypt.Net.BCrypt.HashPassword(password));
+        _context.Users.Add(user);
+        await _context.SaveChangesAsync();
+
+        await _authService.LoginAsync(new LoginRequest("ivan@test.com", password));
+        var second = await _authService.LoginAsync(new LoginRequest("ivan@test.com", password));
+
+        Assert.That(second, Is.Not.Null);
+        var sessions = await _context.Sessions.ToListAsync();
+        Assert.That(sessions, Has.Count.EqualTo(1));
+        Assert.That(sessions[0].IsRevoked, Is.False);
+        Assert.That(sessions[0].Token, Is.EqualTo(second!.RefreshToken));
+    }
+
+    [Test]
+    public async Task LoginAsync_AfterLogout_ReactivatesExistingSession()
+    {
+        var password = "Password123!";
+        var user = new User("Иван", "ivan@test.com", BCrypt.Net.BCrypt.HashPassword(password));
+        _context.Users.Add(user);
+        await _context.SaveChangesAsync();
+
+        var first = await _authService.LoginAsync(new LoginRequest("ivan@test.com", password));
+        await _authService.LogoutAsync(first!.RefreshToken);
+        var second = await _authService.LoginAsync(new LoginRequest("ivan@test.com", password));
+
+        Assert.That(second, Is.Not.Null);
+        var sessions = await _context.Sessions.ToListAsync();
+        Assert.That(sessions, Has.Count.EqualTo(1));
+        Assert.That(sessions[0].IsRevoked, Is.False);
+        Assert.That(sessions[0].IsActive, Is.True);
+    }
+
+    [Test]
+    public async Task RefreshAsync_RotatesTokenInSameSessionAndInvalidatesOldToken()
+    {
+        _jwtServiceMock.SetupSequence(s => s.GenerateRefreshToken())
+            .Returns("new_refresh");
+        var user = new User("Иван", "ivan@test.com", "hash");
+        _context.Users.Add(user);
+        await _context.SaveChangesAsync();
+        _context.Sessions.Add(new UserSession
+        {
+            Token = "old_refresh",
+            UserId = user.Id,
+            ExpiresAt = DateTime.UtcNow.AddDays(7)
+        });
+        await _context.SaveChangesAsync();
+
+        var result = await _authService.RefreshAsync("old_refresh");
+
+        Assert.That(result, Is.Not.Null);
+        Assert.That(result!.RefreshToken, Is.EqualTo("new_refresh"));
+        var sessions = await _context.Sessions.ToListAsync();
+        Assert.That(sessions, Has.Count.EqualTo(1));
+        Assert.That(sessions[0].Token, Is.EqualTo("new_refresh"));
+        Assert.That(sessions[0].IsRevoked, Is.False);
+        Assert.That(await _authService.RefreshAsync("old_refresh"), Is.Null);
     }
 
     #endregion
