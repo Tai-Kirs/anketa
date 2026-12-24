@@ -1,11 +1,13 @@
-﻿using DbAnket.Entities;
+using DbAnket.Entities;
 
 namespace AnketApi.Dto.Response
 {
     public record AnketProfileResponse(
         Int32 Id,
         String Name,
-        List<FilledAnketResponse> answers
+        String Status,
+        List<FilledAnketResponse> answers,
+        List<QuestionResponse> questions
     )
     {
         public static AnketProfileResponse ToResponse(Anket anket)
@@ -13,7 +15,10 @@ namespace AnketApi.Dto.Response
             return new AnketProfileResponse(
                 anket.Id,
                 anket.Name,
-                anket.FilledAnkets.Select(fa => FilledAnketResponse.ToResponse(fa)).ToList()
+                anket.Status.ToString(),
+                anket.FilledAnkets.Select(fa => FilledAnketResponse.ToResponse(fa)).ToList(),
+                (anket.Questions ?? new List<Question>())
+                    .Select(question => QuestionResponse.ToResponse(question)).ToList()
             );
         }
     }

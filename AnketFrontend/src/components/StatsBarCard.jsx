@@ -1,99 +1,83 @@
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
-import './StatsBarCard.css';
+import { useState } from 'react';
+import { formatPercent } from '../utils/analytics';
 
-// Палитра цветов для ответов (циклически)
-const PALETTE = [
-    '#DF5F5F', '#AFD8F8', '#F5CC4A', '#57B157',
-    '#B19CD9', '#FFB347', '#77DD77', '#FF6961',
-    '#84B6F4', '#FDFD96', '#C3B1E1', '#F49AC2'
-];
+function StatsBarCard({ question }) {
+    const [tooltip, setTooltip] = useState(null);
+    const { title, options = [] } = question || {};
 
-function StatsBarCard({ title, data }) {
-    const stats = data[0];
-    if (!stats) return null;
+    if (!question) return null;
 
-    const answerKeys = Object.keys(stats).filter(k => k !== 'name');
+    const showTooltip = (event, option) => {
+        const estimatedWidth = 220;
+        const pad = 14;
+        let x = event.clientX + pad;
+        let y = event.clientY - 64;
 
-    const total = answerKeys.reduce((sum, key) => sum + (stats[key] || 0), 0);
+        if (x + estimatedWidth > window.innerWidth - 10) {
+            x = event.clientX - estimatedWidth - pad;
+        }
+        if (y < 10) {
+            y = event.clientY + pad;
+        }
 
-    const normalizedData = [{
-        name: stats.name,
-        ...Object.fromEntries(
-            answerKeys.map(key => [key, total > 0 ? (stats[key] / total) * 100 : 0])
-        )
-    }];
+        setTooltip({
+            name: option.name,
+            count: option.count,
+            percent: option.percent,
+            x: Math.max(10, x),
+            y
+        });
+    };
 
     return (
-        <div className='stats-card'>
-            <h1 className='stats-title'>{title}</h1>
-            <div className='bar-container'>
-                <div style={{ width: '100%', height: 60 }}>
-                    <ResponsiveContainer>
-                        <BarChart
-                            layout="vertical"
-                            data={normalizedData}
-                            margin={{ top: 0, right: 0, left: 0, bottom: 0 }}
-                            barSize={48}
-                        >
-                            <XAxis type="number" hide />
-                            <YAxis type="category" hide />
-                            <Tooltip
-                                cursor={{ fill: 'transparent' }}
-                                contentStyle={{ display: 'none' }}
-                            />
-                            {answerKeys.map((key, index) => (
-                                <Bar
-                                    key={key}
-                                    dataKey={key}
-                                    stackId="a"
-                                    fill={PALETTE[index % PALETTE.length]}
-                                    radius={
-                                        index === 0 ? [10, 0, 0, 10] :
-                                        index === answerKeys.length - 1 ? [0, 10, 10, 0] :
-                                        [0, 0, 0, 0]
-                                    }
-                                />
-                            ))}
-                        </BarChart>
-                    </ResponsiveContainer>
-                </div>
-
-                <div className='answers-container'>
-                    <div className='var-container'>
-                        {answerKeys.slice(0, Math.ceil(answerKeys.length / 2)).map((key, index) => (
-                            <div className='variant' key={key}>
-                                <div className='color-circle'>
-                                    <div
-                                        className='color'
-                                        style={{ backgroundColor: PALETTE[index % PALETTE.length] }}
-                                    />
-                                </div>
-                                <span>{key}</span>
-                                <span>{stats[key]}</span>
-                            </div>
-                        ))}
-                    </div>
-                    <div className='var-container'>
-                        {answerKeys.slice(Math.ceil(answerKeys.length / 2)).map((key, index) => (
-                            <div className='variant' key={key}>
-                                <div className='color-circle'>
-                                    <div
-                                        className='color'
-                                        style={{
-                                            backgroundColor: PALETTE[
-                                                (index + Math.ceil(answerKeys.length / 2)) % PALETTE.length
-                                            ]
-                                        }}
-                                    />
-                                </div>
-                                <span>{key}</span>
-                                <span>{stats[key]}</span>
-                            </div>
-                        ))}
-                    </div>
-                </div>
+        <article className="ac-stats-card">
+            <div className="ac-stats-card-head">
+                <h3 className="ac-stats-title">{title}</h3>
+                {question.isScore && question.avgScore !== null && (
+                    <span className="ac-score-badge">Средний балл: {question.avgScore}</span>
+                )}
             </div>
-        </div>
+
+            <div className="ac-bar-track">
+                {options.filter((option) => option.count > 0).map((option) => (
+                    <div
+                        className="ac-bar-seg"
+                        key={option.name}
+                        style={{ width: `${option.percent}%`, backgroundColor: option.color }}
+                        onMouseEnter={(e) => showTooltip(e, option)}
+                        onMouseMove={(e) => showTooltip(e, option)}
+                        onMouseLeave={() => setTooltip(null)}
+                    />
+                ))}
+            </div>
+
+            <div className="ac-answers-grid">
+                {options.map((option) => (
+                    <div className="ac-variant" key={option.name}>
+                        <div className="ac-color-circle">
+                            <div className="ac-color-dot" style={{ backgroundColor: option.color }} />
+                        </div>
+                        <span className="ac-variant-name">
+                            {option.name}
+                            {question.isScore && option.score !== null && (
+                                <small className="ac-variant-score"> ({option.score} б.)</small>
+                            )}
+                        </span>
+                        <span className="ac-variant-meta">
+                            {option.count} ({formatPercent(option.percent)}%)
+                        </span>
+                    </div>
+                ))}
+            </div>
+
+            {tooltip && (
+                <div className="ac-tooltip" style={{ left: tooltip.x, top: tooltip.y }}>
+                    <strong>{tooltip.name}</strong>
+                    <br />
+                    Ответов: <strong>{tooltip.count}</strong> ({formatPercent(tooltip.percent)}%)
+                </div>
+            )}
+        </article>
     );
 }
 

@@ -1,4 +1,4 @@
-﻿using AnketApi.Dto.Requests;
+using AnketApi.Dto.Requests;
 using AnketApi.Dto.Responses;
 using AnketApi.Interfaces;
 using DbAnket;
@@ -32,13 +32,17 @@ public class AuthService : IAuthService
         var accessToken = _jwtService.GenerateAccessToken(user);
         var refreshTokenString = _jwtService.GenerateRefreshToken();
 
-        var refreshToken = new UserSession
+        var refreshToken = await _context.Sessions.FirstOrDefaultAsync(s => s.UserId == user.Id);
+        if (refreshToken == null)
         {
-            Token = refreshTokenString,
-            UserId = user.Id,
-            ExpiresAt = _jwtService.GetRefreshTokenExpiration()
-        };
-        _context.Sessions.Add(refreshToken);
+            refreshToken = new UserSession { UserId = user.Id };
+            _context.Sessions.Add(refreshToken);
+        }
+
+        refreshToken.Token = refreshTokenString;
+        refreshToken.ExpiresAt = _jwtService.GetRefreshTokenExpiration();
+        refreshToken.CreatedAt = DateTime.UtcNow;
+        refreshToken.IsRevoked = false;
         await _context.SaveChangesAsync();
 
         return new AuthResponse(accessToken, refreshTokenString);
@@ -55,18 +59,13 @@ public class AuthService : IAuthService
 
         var user = storedToken.User;
 
-        storedToken.IsRevoked = true;
-
         var newAccessToken = _jwtService.GenerateAccessToken(user);
         var newRefreshTokenString = _jwtService.GenerateRefreshToken();
 
-        var newRefreshToken = new UserSession
-        {
-            Token = newRefreshTokenString,
-            UserId = user.Id,
-            ExpiresAt = _jwtService.GetRefreshTokenExpiration()
-        };
-        _context.Sessions.Add(newRefreshToken);
+        storedToken.Token = newRefreshTokenString;
+        storedToken.ExpiresAt = _jwtService.GetRefreshTokenExpiration();
+        storedToken.CreatedAt = DateTime.UtcNow;
+        storedToken.IsRevoked = false;
         await _context.SaveChangesAsync();
 
         return new AuthResponse(newAccessToken, newRefreshTokenString);

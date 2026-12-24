@@ -160,6 +160,7 @@ test-results/
 # Performance profiles
 *.perf
 *.trace
+BenchmarkDotNet.Artifacts/
 
 # Azure
 *.azurepubxml

@@ -1,121 +1,173 @@
 import { useState, useRef, useEffect } from 'react';
-import { 
-    DateRangePicker,
-    defaultStaticRanges,
-    defaultInputRanges
- } from 'react-date-range';
-import { ru } from 'date-fns/locale';
-import 'react-date-range/dist/styles.css';
-import 'react-date-range/dist/theme/default.css';
-import down from '../assets/icons/arr-down.svg'
-import './DateRangePickerWrapper.css';
+import { formatRuDate } from '../utils/analytics';
 
-const ruStaticRanges = defaultStaticRanges.map(range => {
-    const translations = {
-        'Today': 'Сегодня',
-        'Yesterday': 'Вчера',
-        'This Week': 'Эта неделя',
-        'Last Week': 'Прошлая неделя',
-        'This Month': 'Этот месяц',
-        'Last Month': 'Прошлый месяц',
-    };
-    return {
-        ...range,
-        label: translations[range.label] || range.label,
-    };
-});
+const toIso = (date) => {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+};
 
-const ruInputRanges = defaultInputRanges.map(range => {
-    const translations = {
-        'days up to today': 'Дней до сегодня',
-        'days starting today': 'Дней начиная с сегодня',
-    };
-    return {
-        ...range,
-        label: translations[range.label] || range.label,
-    };
-});
+const PRESETS = [
+    { id: 'all', label: 'Всё время', rangeLabel: 'За всё время' },
+    { id: 'today', label: 'Сегодня' },
+    { id: 'yesterday', label: 'Вчера' },
+    { id: 'week', label: 'Эта неделя' },
+    { id: 'last_week', label: 'Прошлая неделя' },
+    { id: 'month', label: 'Этот месяц' },
+    { id: 'last_month', label: 'Прошлый месяц' }
+];
 
-function DateRangePickerWrapper({ onDateChange }) {
+const getPresetRange = (preset) => {
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const shift = (offset) => {
+        const copy = new Date(today);
+        copy.setDate(copy.getDate() + offset);
+        return copy;
+    };
+    const dayOfWeek = (today.getDay() + 6) % 7;
+
+    switch (preset) {
+        case 'today':
+            return { from: toIso(today), to: toIso(today), label: 'Сегодня', preset: 'today' };
+        case 'yesterday':
+            return { from: toIso(shift(-1)), to: toIso(shift(-1)), label: 'Вчера', preset: 'yesterday' };
+        case 'week':
+            return { from: toIso(shift(-dayOfWeek)), to: toIso(today), label: 'Эта неделя', preset: 'week' };
+        case 'last_week':
+            return {
+                from: toIso(shift(-dayOfWeek - 7)),
+                to: toIso(shift(-dayOfWeek - 1)),
+                label: 'Прошлая неделя',
+                preset: 'last_week'
+            };
+        case 'month':
+            return {
+                from: toIso(new Date(today.getFullYear(), today.getMonth(), 1)),
+                to: toIso(today),
+                label: 'Этот месяц',
+                preset: 'month'
+            };
+        case 'last_month':
+            return {
+                from: toIso(new Date(today.getFullYear(), today.getMonth() - 1, 1)),
+                to: toIso(new Date(today.getFullYear(), today.getMonth(), 0)),
+                label: 'Прошлый месяц',
+                preset: 'last_month'
+            };
+        case 'all':
+        default:
+            return { from: '', to: '', label: 'За всё время', preset: 'all' };
+    }
+};
+
+function DateRangePickerWrapper({ value, onChange }) {
     const [isOpen, setIsOpen] = useState(false);
-    const [dateRange, setDateRange] = useState([
-        {
-            startDate: new Date(),
-            endDate: new Date(),
-            key: 'selection'
-        }
-    ]);
-    
+    const [fromInput, setFromInput] = useState(value?.from || '');
+    const [toInput, setToInput] = useState(value?.to || '');
     const wrapperRef = useRef(null);
 
     useEffect(() => {
-        function handleClickOutside(event) {
+        if (isOpen) {
+            setFromInput(value?.from || '');
+            setToInput(value?.to || '');
+        }
+    }, [isOpen, value?.from, value?.to]);
+
+    useEffect(() => {
+        if (!isOpen) return undefined;
+
+        const handleClickOutside = (event) => {
             if (wrapperRef.current && !wrapperRef.current.contains(event.target)) {
                 setIsOpen(false);
             }
-        }
-        
+        };
+        const handleEscape = (event) => {
+            if (event.key === 'Escape') setIsOpen(false);
+        };
+
         document.addEventListener('mousedown', handleClickOutside);
+        document.addEventListener('keydown', handleEscape);
         return () => {
             document.removeEventListener('mousedown', handleClickOutside);
+            document.removeEventListener('keydown', handleEscape);
         };
-    }, []);
+    }, [isOpen]);
 
-    const handleSelect = (ranges) => {
-        const selection = ranges.selection;
+    const selectPreset = (preset) => {
+        onChange?.(getPresetRange(preset));
+        setIsOpen(false);
+    };
 
-        setDateRange([selection]);
-
-        if (selection.startDate && selection.endDate && selection.startDate !== selection.endDate) {
-            setIsOpen(false);
-            
-            if (onDateChange) {
-                onDateChange({
-                    startDate: selection.startDate,
-                    endDate: selection.endDate
-                });
-            }
+    const applyCustomRange = () => {
+        let from = fromInput;
+        let to = toInput;
+        if (from && to && from > to) {
+            [from, to] = [to, from];
         }
-    };
 
-    const formatDate = (date) => {
-        return date.toLocaleDateString('ru-RU', {
-            day: '2-digit',
-            month: '2-digit',
-            year: 'numeric'
+        onChange?.({
+            from,
+            to,
+            label: from || to
+                ? `${from ? formatRuDate(from) : '…'} — ${to ? formatRuDate(to) : '…'}`
+                : 'За всё время',
+            preset: null
         });
+        setIsOpen(false);
     };
-
-    const startDate = dateRange[0].startDate;
-    const endDate = dateRange[0].endDate;
 
     return (
-        <div className="date-range-wrapper" ref={wrapperRef}>
-            <div 
-                className="date-range-input" 
-                onClick={() => setIsOpen(!isOpen)}
+        <div className="ac-date-picker" ref={wrapperRef}>
+            <button
+                type="button"
+                className="ac-date-trigger"
+                aria-haspopup="dialog"
+                aria-expanded={isOpen}
+                onClick={() => setIsOpen((open) => !open)}
             >
-                <span className="date-text">
-                    {formatDate(startDate)} — {formatDate(endDate)}
-                </span>
-                <img className='calendar-icon' src={down}></img>
-            </div>
-            
+                <span>{value?.label || 'За всё время'}</span>
+                <span className="ac-arrow" aria-hidden="true">▾</span>
+            </button>
+
             {isOpen && (
-                <div className="date-range-popup">
-                    <DateRangePicker
-                        ranges={dateRange}
-                        onChange={handleSelect}
-                        moveRangeOnFirstSelection={false}
-                        months={2}
-                        direction="horizontal"
-                        rangeColors={['var(--acsent-color-100)']}
-                        locale={ru}
-                        staticRanges={ruStaticRanges}
-                        inputRanges={ruInputRanges}
-                        showMonthDropdown
-                        showYearDropdown
-                    />
+                <div className="ac-date-popup" role="dialog" aria-label="Выбор периода">
+                    <div className="ac-date-presets">
+                        {PRESETS.map((preset) => (
+                            <button
+                                type="button"
+                                key={preset.id}
+                                className={value?.preset === preset.id ? 'is-active' : ''}
+                                onClick={() => selectPreset(preset.id)}
+                            >
+                                {preset.label}
+                            </button>
+                        ))}
+                    </div>
+                    <div className="ac-date-custom">
+                        <label>
+                            <span>С</span>
+                            <input
+                                type="date"
+                                value={fromInput}
+                                max={toInput || undefined}
+                                onChange={(e) => setFromInput(e.target.value)}
+                            />
+                        </label>
+                        <label>
+                            <span>По</span>
+                            <input
+                                type="date"
+                                value={toInput}
+                                min={fromInput || undefined}
+                                onChange={(e) => setToInput(e.target.value)}
+                            />
+                        </label>
+                        <button type="button" className="ac-btn-apply" onClick={applyCustomRange}>
+                            Применить
+                        </button>
+                    </div>
                 </div>
             )}
         </div>

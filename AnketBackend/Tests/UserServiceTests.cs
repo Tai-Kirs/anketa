@@ -1,4 +1,4 @@
-﻿using AnketApi.Dto.Requests;
+using AnketApi.Dto.Requests;
 using AnketApi.Dto.Responses;
 using AnketApi.Interfaces;
 using AnketApi.Services;
@@ -155,6 +155,66 @@ public class UserServiceTests
 
         Assert.ThrowsAsync<Exception>(async () =>
             await _userService.UpdateUserAsync(999, request));
+    }
+
+    #endregion
+
+    #region DeleteEmployerAsync
+
+    [Test]
+    public async Task DeleteEmployerAsync_ExistingEmployer_RemovesEmployee()
+    {
+        var head = new User("Руководитель", "head@test.com", "hash");
+        _context.Users.Add(head);
+        await _context.SaveChangesAsync();
+        var employer = new User("Сотрудник", "employee@test.com", head.Id);
+        _context.Users.Add(employer);
+        await _context.SaveChangesAsync();
+
+        var result = await _userService.DeleteEmployerAsync(employer.Id);
+
+        Assert.That(result, Is.True);
+        Assert.That(await _context.Users.FindAsync(employer.Id), Is.Null);
+        Assert.That(await _context.Users.FindAsync(head.Id), Is.Not.Null);
+    }
+
+    [Test]
+    public async Task DeleteEmployerAsync_NonExistingUser_ReturnsFalse()
+    {
+        var result = await _userService.DeleteEmployerAsync(999);
+
+        Assert.That(result, Is.False);
+    }
+
+    [Test]
+    public async Task DeleteEmployerAsync_HeadWithoutSupervisor_ReturnsFalse()
+    {
+        var head = new User("Руководитель", "head@test.com", "hash");
+        _context.Users.Add(head);
+        await _context.SaveChangesAsync();
+
+        var result = await _userService.DeleteEmployerAsync(head.Id);
+
+        Assert.That(result, Is.False);
+        Assert.That(await _context.Users.FindAsync(head.Id), Is.Not.Null);
+    }
+
+    [Test]
+    public async Task DeleteEmployerAsync_UserWithSubordinates_ReturnsFalse()
+    {
+        var head = new User("Руководитель", "head@test.com", "hash");
+        _context.Users.Add(head);
+        await _context.SaveChangesAsync();
+        var manager = new User("Менеджер", "manager@test.com", head.Id);
+        _context.Users.Add(manager);
+        await _context.SaveChangesAsync();
+        _context.Users.Add(new User("Сотрудник", "employee@test.com", manager.Id));
+        await _context.SaveChangesAsync();
+
+        var result = await _userService.DeleteEmployerAsync(manager.Id);
+
+        Assert.That(result, Is.False);
+        Assert.That(await _context.Users.FindAsync(manager.Id), Is.Not.Null);
     }
 
     #endregion

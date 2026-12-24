@@ -1,19 +1,24 @@
-import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
-import { useForm } from "react-hook-form";
-import { useAuth } from "../AuthContext";
-import { getUserIdFromToken } from "../utils/getUserIdFromToken";
-import EmployerCard from "../components/EmployerCard";
-import CreateEmployerModal from "../components/CreateEmployerModal";
-import pen from "../assets/icons/pen.svg";
-import plus from "../assets/icons/plus.svg";
-import "./AccountPage.css";
+import { useState, useEffect, useCallback } from 'react';
+import { Link } from 'react-router-dom';
+import { useForm } from 'react-hook-form';
+import { useAuth } from '../AuthContext';
+import EmployerCard from '../components/EmployerCard';
+import CreateEmployerModal from '../components/CreateEmployerModal';
+import AuthRequired from '../components/AuthRequired';
+import pen from '../assets/icons/pen.svg';
+import plus from '../assets/icons/plus.svg';
+import { useSeo } from '../utils/seo';
 
 function AccountPage() {
-    const { user, isLoading: isAuthLoading } = useAuth();
-    const navigate = useNavigate();
+    const { user, isLoading: isAuthLoading, logout, openAuth } = useAuth();
+    useSeo({
+        title: 'Личный кабинет',
+        description: 'Управление профилем, сотрудниками и анкетами в личном кабинете сервиса «Анкета».',
+        path: '/account',
+        robots: 'noindex, nofollow'
+    });
 
-    const [account, setAccount] = useState({ name: "", email: "", employers: [], ankets: [] });
+    const [account, setAccount] = useState({ name: '', email: '', employers: [], ankets: [] });
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
     const [isOpen, setIsOpen] = useState(false);
@@ -28,93 +33,76 @@ function AccountPage() {
         reset,
         formState: { errors, isSubmitting }
     } = useForm({
-        defaultValues: {
-            name: "",
-            email: ""
-        }
+        defaultValues: { name: '', email: '' }
     });
 
     useEffect(() => {
         if (account.name || account.email) {
-            reset({
-                name: account.name,
-                email: account.email
-            });
+            reset({ name: account.name, email: account.email });
         }
     }, [account.name, account.email, reset]);
 
-    const fetchAccount = (userId) => {
+    const fetchAccount = useCallback(async (userId) => {
         if (!userId) {
             setLoading(false);
-            setError("Не удалось определить пользователя. Войдите в систему заново.");
+            setError('Не удалось определить пользователя. Войдите в систему заново.');
             return;
         }
 
         setLoading(true);
         setError(null);
 
-        fetch(`http://localhost:5000/users/account/${userId}`, {
-            headers: {
-                "Authorization": `Bearer ${localStorage.getItem("access_token")}`
-            }
-        })
-            .then((response) => {
-                if (!response.ok) {
-                    throw new Error(`Ошибка сервера: ${response.status}`);
+        try {
+            const response = await fetch(`http://localhost:5000/users/account/${userId}`, {
+                headers: {
+                    'Authorization': `Bearer ${localStorage.getItem('access_token')}`
                 }
-                return response.json();
-            })
-            .then((data) => {
-                setAccount({
-                    name: data.name,
-                    email: data.email,
-                    employers: data.employers || [],
-                    ankets: data.ankets || []
-                });
-            })
-            .catch((err) => {
-                console.error("Ошибка загрузки профиля:", err);
-                setError(err.message);
-            })
-            .finally(() => setLoading(false));
-    };
+            });
+
+            if (!response.ok) {
+                throw new Error(`Ошибка сервера: ${response.status}`);
+            }
+
+            const data = await response.json();
+            setAccount({
+                name: data.name,
+                email: data.email,
+                employers: data.employers || [],
+                ankets: data.ankets || []
+            });
+        } catch (err) {
+            console.error('Ошибка загрузки профиля:', err);
+            setError(err.message);
+        } finally {
+            setLoading(false);
+        }
+    }, []);
 
     useEffect(() => {
-        // Приоритет 1: user.id из AuthContext
+        if (isAuthLoading) return;
         if (user?.id) {
             fetchAccount(user.id);
-            return;
+        } else {
+            setLoading(false);
         }
-
-        // Приоритет 2: декодируем токен вручную, если auth загрузился, но user.id нет
-        if (!isAuthLoading) {
-            const fallbackId = getUserIdFromToken();
-            if (fallbackId) {
-                fetchAccount(fallbackId);
-            } else {
-                setLoading(false);
-                setError("Не удалось определить пользователя. Войдите в систему заново.");
-            }
-        }
-    }, [user?.id, isAuthLoading]);
+    }, [user?.id, isAuthLoading, fetchAccount]);
 
     const onSubmit = async (data) => {
+        if (!user?.id) return;
+
         setSaveError(null);
         setIsSaving(true);
 
-        // Берём userId из user.id или fallback
-        const currentUserId = user?.id || getUserIdFromToken();
-
         try {
-            const response = await fetch(`http://localhost:5000/users/update/${currentUserId}`, {
-                method: "PUT",
+            const response = await fetch(`http://localhost:5000/users/update/${user.id}`, {
+                method: 'PUT',
                 headers: {
-                    "Authorization": `Bearer ${localStorage.getItem("access_token")}`,
-                    "Content-Type": "application/json"
+                    'Authorization': `Bearer ${localStorage.getItem('access_token')}`,
+                    'Content-Type': 'application/json'
                 },
                 body: JSON.stringify({
-                    name: data.name,
-                    email: data.email
+                    name: data.name.trim(),
+                    email: data.email.trim()
                 })
             });
 
@@ -124,43 +112,56 @@ function AccountPage() {
             }
 
             const updatedData = await response.json();
-
-            setAccount((prev) => ({
-                ...prev,
+            const nextAccount = {
+                ...account,
                 name: updatedData.name || data.name,
                 email: updatedData.email || data.email
-            }));
+            };
 
+            setAccount(nextAccount);
+            reset({ name: nextAccount.name, email: nextAccount.email });
             setIsEditing(false);
         } catch (err) {
-            console.error("Ошибка при сохранении:", err);
-            setSaveError(err.message);
+            console.error('Ошибка при сохранении:', err);
+            setSaveError(err.message || 'Не удалось сохранить изменения');
         } finally {
             setIsSaving(false);
         }
     };
 
-    const handleAnketClick = (anketId) => {
-        navigate(`/anket/${anketId}`);
+    const handleDeleteEmployer = async (employerId) => {
+        if (!window.confirm('Удалить сотрудника?')) return;
+
+        try {
+            const response = await fetch(`http://localhost:5000/users/employer/${employerId}`, {
+                method: 'DELETE',
+                headers: {
+                    'Authorization': `Bearer ${localStorage.getItem('access_token')}`
+                }
+            });
+
+            if (!response.ok) {
+                const errorData = await response.json().catch(() => ({}));
+                throw new Error(errorData.message || `Ошибка сервера: ${response.status}`);
+            }
+
+            setAccount((current) => ({
+                ...current,
+                employers: current.employers.filter((employer) => employer.id !== employerId)
+            }));
+        } catch (err) {
+            console.error('Ошибка удаления сотрудника:', err);
+            alert(err.message || 'Не удалось удалить сотрудника');
+        }
     };
 
-    if (isAuthLoading) {
-        return <div className="load-state">Загрузка...</div>;
-    }
-
-    if (loading) {
-        return <div className="load-state">Загрузка профиля...</div>;
-    }
-
-    if (error) {
+    if (!user) {
         return (
-            <div className="load-state">
-                <p>Не удалось загрузить профиль</p>
-                <p>{error}</p>
-                <button onClick={() => fetchAccount(user?.id || getUserIdFromToken())}>
-                    Попробовать снова
-                </button>
-            </div>
+            <AuthRequired
+                title="Личный кабинет"
+                subtitle="Войдите или зарегистрируйтесь, чтобы управлять профилем, сотрудниками и анкетами"
+                message="Вы не вошли в профиль. Войдите или зарегистрируйтесь, чтобы открыть личный кабинет."
+            />
         );
     }
 
@@ -168,126 +169,139 @@ function AccountPage() {
         <>
             <div className="account-header">
                 <div className="account-name-section">
-                    <button className="go-back-button" onClick={() => navigate(-1)}>
-                        <img alt="Назад" />
-                    </button>
-                    <div className={"name-section" + (isEditing ? " editing" : "")}>
+                    <Link className="go-back-button" to="/ankets">← Назад</Link>
+                    <div className={`name-section${isEditing ? ' editing' : ''}`}>
                         {isEditing ? (
                             <>
                                 <input
                                     className="edit-input account-name-input"
-                                    {...register("name", {
-                                        required: "Имя обязательно для заполнения",
-                                        pattern: {
-                                            value: /^[a-zA-Zа-яА-ЯёЁ\s\-]+$/,
-                                            message: "Только буквы, пробелы и дефисы"
-                                        },
-                                        onChange: (e) => {
-                                            e.target.value = e.target.value.replace(/[^a-zA-Zа-яА-ЯёЁ\s\-]/g, "");
-                                        }
+                                    placeholder="Имя"
+                                    aria-label="Имя"
+                                    {...register('name', {
+                                        required: 'Имя обязательно для заполнения'
                                     })}
                                 />
                                 {errors.name && <span className="error-field">{errors.name.message}</span>}
-                            </>
-                        ) : (
-                            <h1 className="name">{account.name}</h1>
-                        )}
 
-                        {isEditing ? (
-                            <>
                                 <input
                                     className="edit-input account-email-input"
                                     type="email"
-                                    {...register("email", {
-                                        required: "Почта обязательна для заполнения",
+                                    placeholder="Электронная почта"
+                                    aria-label="Электронная почта"
+                                    {...register('email', {
+                                        required: 'Почта обязательна для заполнения',
                                         pattern: {
                                             value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
-                                            message: "Некорректный адрес почты"
+                                            message: 'Некорректный адрес почты'
                                         }
                                     })}
                                 />
                                 {errors.email && <span className="error-field">{errors.email.message}</span>}
+
+                                {saveError && <span className="error-field">{saveError}</span>}
                             </>
                         ) : (
-                            <span className="email">{account.email}</span>
-                        )}
-
-                        {saveError && (
-                            <span
-                                className="error-field"
-                                style={{ color: "red", fontSize: "0.875rem", marginTop: "0.5rem" }}
-                            >
-                                {saveError}
-                            </span>
+                            <>
+                                <h1 className="name">{account.name}</h1>
+                                <span className="email">{account.email}</span>
+                            </>
                         )}
                     </div>
                 </div>
 
-                <button
-                    className="change-button"
-                    onClick={isEditing ? handleSubmit(onSubmit) : () => setIsEditing(true)}
-                    disabled={isSaving || isSubmitting}
-                    title={isEditing ? "Сохранить изменения" : "Редактировать профиль"}
-                >
-                    {isSaving || isSubmitting ? (
-                        <span>...</span>
-                    ) : isEditing ? (
-                        "Сохранить"
-                    ) : (
-                        <>
-                            <img src={pen} alt="Редактировать" />
-                            Редактировать
-                        </>
-                    )}
-                </button>
+                <div className="account-actions">
+                    <button
+                        type="button"
+                        className="change-button"
+                        onClick={isEditing ? handleSubmit(onSubmit) : () => {
+                            setSaveError(null);
+                            setIsEditing(true);
+                        }}
+                        disabled={isSaving || isSubmitting}
+                        title={isEditing ? 'Сохранить изменения' : 'Редактировать профиль'}
+                    >
+                        <img src={pen} alt="" />
+                        <span>
+                            {isSaving || isSubmitting
+                                ? 'Сохранение...'
+                                : isEditing
+                                    ? 'Сохранить'
+                                    : 'Редактировать'}
+                        </span>
+                    </button>
+                    <button type="button" className="logout-button" onClick={logout}>
+                        Выйти
+                    </button>
+                </div>
             </div>
 
             <div className="account-main-container">
-                <div className="lists-container">
-                    <div className="employers-container">
-                        <h1 className="employers-title">Сотрудники</h1>
-                        <div className="employers-list">
-                            {account.employers.length === 0 ? (
-                                <p className="empty-list">Сотрудники не добавлены</p>
-                            ) : (
-                                account.employers.map((employer) => (
-                                    <EmployerCard key={employer.id} {...employer} />
-                                ))
-                            )}
-                        </div>
-                        <button className="create-employer-button" onClick={() => setIsOpen(true)}>
-                            <img src={plus} alt="Добавить сотрудника" />
-                            Добавить сотрудника
+                {loading && <div className="empty-state">Загрузка профиля...</div>}
+
+                {!loading && error && (
+                    <div className="empty-center">
+                        <p className="empty-state">Не удалось загрузить профиль</p>
+                        <p className="error-field">{error}</p>
+                        <button
+                            type="button"
+                            className="primary-pill-btn"
+                            onClick={() => fetchAccount(user.id)}
+                        >
+                            Попробовать снова
                         </button>
                     </div>
-                    <div className="ankets-container">
-                        <h1 className="ankets-title">Анкеты</h1>
-                        <div className="ankets-list">
-                            {account.ankets.length === 0 ? (
-                                <p className="empty-list">Анкеты не найдены</p>
-                            ) : (
-                                account.ankets.map((anket) => (
-                                    <div
-                                        key={anket.id}
-                                        className="anket-element"
-                                        onClick={() => handleAnketClick(anket.id)}
-                                        style={{ cursor: "pointer" }}
-                                    >
-                                        {anket.name}
-                                    </div>
-                                ))
-                            )}
-                        </div>
+                )}
+
+                {!loading && !error && (
+                    <div className="lists-container">
+                        <section className="employers-container">
+                            <h2 className="employers-title">Сотрудники</h2>
+                            <div className="employers-list">
+                                {account.employers.length === 0 ? (
+                                    <p className="empty-list">Сотрудники не добавлены</p>
+                                ) : (
+                                    account.employers.map((employer) => (
+                                        <EmployerCard
+                                            key={employer.id}
+                                            {...employer}
+                                            onDelete={() => handleDeleteEmployer(employer.id)}
+                                        />
+                                    ))
+                                )}
+                            </div>
+                            <button
+                                type="button"
+                                className="create-employer-button"
+                                onClick={() => setIsOpen(true)}
+                            >
+                                <img src={plus} alt="" />
+                                <span>Добавить сотрудника</span>
+                            </button>
+                        </section>
+
+                        <section className="ankets-container">
+                            <h2 className="ankets-title">Анкеты</h2>
+                            <div className="ankets-list">
+                                {account.ankets.length === 0 ? (
+                                    <p className="empty-list">Анкеты не найдены</p>
+                                ) : (
+                                    account.ankets.map((anket) => (
+                                        <Link key={anket.id} className="anket-element" to={`/anket/${anket.id}`}>
+                                            <span>{anket.name}</span>
+                                            <span className="anket-element-arrow">→</span>
+                                        </Link>
+                                    ))
+                                )}
+                            </div>
+                        </section>
                     </div>
-                </div>
+                )}
             </div>
+
             <CreateEmployerModal
                 isOpen={isOpen}
                 onClose={() => setIsOpen(false)}
-                onEmployerCreated={() => {
-                    const currentUserId = user?.id || getUserIdFromToken();
-                    fetchAccount(currentUserId);
-                }}
+                onEmployerCreated={() => fetchAccount(user.id)}
             />
         </>
     );

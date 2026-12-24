@@ -1,4 +1,4 @@
-﻿using AnketApi.Dto.Requests;
+using AnketApi.Dto.Requests;
 using AnketApi.Dto.Response;
 using AnketApi.Dto.Responses;
 using AnketApi.Interfaces;
@@ -65,7 +65,7 @@ namespace AnketApi.Services
 
         public async Task<UserAccountResponse> GetAccountByIdAsync(int id)
         {
-            return await _context.Users.AsNoTracking().Include(u => u.Ankets).Include(u => u.Employers)
+            return await _context.Users.AsNoTracking().AsSplitQuery().Include(u => u.Ankets).Include(u => u.Employers)
                 .Where(u => u.Id == id).Select(u => toAccountResponse(u)).FirstOrDefaultAsync() ?? throw new Exception("No Found: " + id);
         }
 
@@ -82,6 +82,19 @@ namespace AnketApi.Services
             await _context.SaveChangesAsync();
 
             return new UserUpdateResponse(user.Id, user.Name, user.Email);
+        }
+
+        public async Task<bool> DeleteEmployerAsync(int id)
+        {
+            var employer = await _context.Users
+                .Include(u => u.Employers)
+                .FirstOrDefaultAsync(u => u.Id == id);
+            if (employer == null || employer.HeadId == null) return false;
+            if (employer.Employers.Any()) return false;
+
+            _context.Users.Remove(employer);
+            await _context.SaveChangesAsync();
+            return true;
         }
 
         private static UserCreateResponse toCreateResponse(User user, AuthResponse auth)

@@ -1,55 +1,46 @@
-import { useNavigate } from 'react-router-dom'
-import { useState } from 'react'
 import { useAuth } from '../AuthContext.jsx'
-import './Header.css'
-import { NavLink } from 'react-router-dom'
+import { Link, NavLink } from 'react-router-dom'
 import logo from '../assets/icons/logo.svg'
 import plus from '../assets/icons/plus.svg'
 import userIcon from '../assets/icons/user.svg'
-import Registration from './Registration'
 
 function Header() {
-    const { user } = useAuth();
-    const navigate = useNavigate();
-
-    const [isRegistartionOpen, setIsRegistartionOpen] = useState(false);
+    const { user, openAuth } = useAuth();
 
     return(
-        <div className="header">
+        <header className="header">
             <div className="left-section">
-                <img className="logo" src={logo} />
-                <div className="nav-links">
+                <Link to="/ankets" className="logo-link" aria-label="На главную">
+                    <img className="logo" src={logo} alt="Анкета" />
+                </Link>
+                <nav className="nav-links" aria-label="Основная навигация">
                     <NavLink to="/ankets" className="link-ankets" end>
                         Список анкет
                     </NavLink>
-                </div>
+                </nav>
             </div>
             <div className="right-section">
-                <button className="anket-button" onClick={() => navigate("/anket/create")}>
-                    <img className="anket-image" src={plus} />
-                </button>
-                
+                <Link className="anket-button" to="/anket/create" title="Создать анкету" aria-label="Создать анкету">
+                    <img className="anket-image" src={plus} alt="Создать" />
+                </Link>
+
                 {user ? (
-                    <button className="auth-button" onClick={() => navigate(`/account/${user?.id}`)}>
-                        <img className="auth-image" src={userIcon} />
-                        <span className="auth-text">
-                            Профиль
-                        </span>
-                    </button>
+                    <Link className="auth-button" to={`/account/${user.id}`}>
+                        <img className="auth-image" src={userIcon} alt="Профиль" />
+                        <span className="auth-text">Профиль</span>
+                    </Link>
                 ) : (
-                    <button className="auth-button" onClick={() => setIsRegistartionOpen(true)}>
-                        <img className="auth-image" src={userIcon} />
+                    <button
+                        type="button"
+                        className="auth-button"
+                        onClick={() => openAuth('login')}
+                    >
+                        <img className="auth-image" src={userIcon} alt="Вход" />
                         <span className="auth-text">Вход</span>
                     </button>
                 )}
-
             </div>
-
-            <Registration
-                isOpen={isRegistartionOpen}
-                onClose={() => setIsRegistartionOpen(false)}
-            />
-        </div>
+        </header>
     )
 }
 

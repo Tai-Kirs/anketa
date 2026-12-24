@@ -1,8 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useAuth } from '../AuthContext';
-import { getUserIdFromToken } from "../utils/getUserIdFromToken";
-import './CreateEmployerModal.css';
 import x from '../assets/icons/x.svg';
 
 function CreateEmployerModal({ isOpen, onClose, onEmployerCreated }) {
@@ -13,7 +11,7 @@ function CreateEmployerModal({ isOpen, onClose, onEmployerCreated }) {
         register,
         handleSubmit,
         reset,
-        formState: { errors, isValid, isSubmitting }
+        formState: { errors, isSubmitting }
     } = useForm({
         mode: 'onChange',
         defaultValues: {
@@ -24,28 +22,31 @@ function CreateEmployerModal({ isOpen, onClose, onEmployerCreated }) {
 
     useEffect(() => {
         if (isOpen) {
-            const originalStyle = window.getComputedStyle(document.body).overflow;
+            const originalStyle = document.body.style.overflow;
+            setApiError(null);
+            reset({ name: '', email: '' });
             document.body.style.overflow = 'hidden';
             return () => {
                 document.body.style.overflow = originalStyle;
             };
         }
-    }, [isOpen]);
+        return undefined;
+    }, [isOpen, reset]);
 
     useEffect(() => {
+        if (!isOpen) return undefined;
+
         const handleEsc = (e) => {
             if (e.key === 'Escape') onClose();
         };
         window.addEventListener('keydown', handleEsc);
         return () => window.removeEventListener('keydown', handleEsc);
-    }, [onClose]);
+    }, [isOpen, onClose]);
 
     const onSubmit = async (data) => {
         setApiError(null);
 
-        const headId = user?.id || getUserIdFromToken();
-
-        if (!headId) {
+        if (!user?.id) {
             setApiError('Не удалось определить текущего пользователя');
             return;
         }
@@ -58,9 +59,9 @@ function CreateEmployerModal({ isOpen, onClose, onEmployerCreated }) {
                     'Authorization': `Bearer ${localStorage.getItem('access_token')}`
                 },
                 body: JSON.stringify({
-                    name: data.name,
-                    email: data.email,
-                    head_id: headId
+                    name: data.name.trim(),
+                    email: data.email.trim(),
+                    head_id: user.id
                 })
             });
 
@@ -69,13 +70,9 @@ function CreateEmployerModal({ isOpen, onClose, onEmployerCreated }) {
                 throw new Error(errorData.message || `Ошибка сервера: ${response.status}`);
             }
 
-            const result = await response.json();
-            console.log('Сотрудник создан:', result);
-
             reset();
             onEmployerCreated?.();
             onClose();
-
         } catch (error) {
             console.error('Ошибка создания сотрудника:', error);
             setApiError(error.message || 'Не удалось добавить сотрудника. Проверьте данные и попробуйте снова.');
@@ -85,37 +82,38 @@ function CreateEmployerModal({ isOpen, onClose, onEmployerCreated }) {
     if (!isOpen) return null;
 
     return (
-        <div className="modal-overlay" onClick={onClose}>
-            <div className="create-employer-container" onClick={(e) => e.stopPropagation()}>
-                <div className='create-employer-content'>
-                    <h1 className='create-employer-title'>Новый сотрудник</h1>
-                    <img className='exit-icon' src={x} onClick={onClose} alt="Закрыть" />
+        <div className="modal-overlay" onClick={onClose} role="presentation">
+            <div
+                className="reg-container"
+                onClick={(e) => e.stopPropagation()}
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="employer-modal-title"
+            >
+                <div className="reg-content">
+                    <h2 className="reg-title" id="employer-modal-title">Новый сотрудник</h2>
+                    <img className="exit-icon" src={x} onClick={onClose} alt="Закрыть" />
 
-                    <form className='create-employer-form' onSubmit={handleSubmit(onSubmit)}>
-                        <div className='create-employer-fields'>
-                            <div className='create-employer-field-container'>
+                    <form className="reg-form" onSubmit={handleSubmit(onSubmit)} noValidate>
+                        <div className="reg-fields">
+                            <div className="reg-field-container">
                                 <input
-                                    className='create-employer-field'
-                                    placeholder='ФИО'
+                                    className="reg-field"
+                                    placeholder="ФИО"
+                                    aria-label="ФИО"
                                     {...register('name', {
-                                        required: 'Обязательное поле',
-                                        pattern: {
-                                            value: /^[a-zA-Zа-яА-ЯёЁ\s\-]+$/,
-                                            message: 'Только буквы, пробелы и дефисы'
-                                        },
-                                        onChange: (e) => {
-                                            e.target.value = e.target.value.replace(/[^a-zA-Zа-яА-ЯёЁ\s\-]/g, '');
-                                        }
+                                        required: 'Обязательное поле'
                                     })}
                                 />
                                 {errors.name && <span className="error-field">{errors.name.message}</span>}
                             </div>
 
-                            <div className='create-employer-field-container'>
+                            <div className="reg-field-container">
                                 <input
-                                    className='create-employer-field'
-                                    type='email'
-                                    placeholder='Электронная почта'
+                                    className="reg-field"
+                                    type="email"
+                                    placeholder="Электронная почта"
+                                    aria-label="Электронная почта"
                                     {...register('email', {
                                         required: 'Обязательное поле',
                                         pattern: {
@@ -128,16 +126,12 @@ function CreateEmployerModal({ isOpen, onClose, onEmployerCreated }) {
                             </div>
                         </div>
 
-                        {apiError && (
-                            <div className="api-error-message">
-                                {apiError}
-                            </div>
-                        )}
+                        {apiError && <div className="api-error-message">{apiError}</div>}
 
                         <button
                             type="submit"
-                            className='create-employer-button'
-                            disabled={!isValid || isSubmitting}
+                            className="reg-button"
+                            disabled={isSubmitting}
                         >
                             {isSubmitting ? 'Добавление...' : 'Добавить'}
                         </button>
