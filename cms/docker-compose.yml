@@ -1,37 +1,81 @@
-version: '3.8'
+name: anketa-cms
 
 services:
   db:
-    image: mysql:8.0
-    container_name: cms-mysql
+    image: mariadb:11.4
+    container_name: anketa_wp_db
     restart: unless-stopped
     environment:
-      MYSQL_ROOT_PASSWORD: root_password
-      MYSQL_DATABASE: wordpress_db
-      MYSQL_USER: wp_user
-      MYSQL_PASSWORD: wp_password
-    ports:
-      - "3307:3306"
+      MARIADB_DATABASE: ${MARIADB_DATABASE:-anketa_wp}
+      MARIADB_USER: ${MARIADB_USER:-anketa}
+      MARIADB_PASSWORD: ${MARIADB_PASSWORD:-anketa_wp_password}
+      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD:-anketa_root_password}
     volumes:
       - cms_db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "healthcheck.sh --connect --innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
     networks:
       - cms-network
 
   wordpress:
-    image: wordpress:latest
-    container_name: cms-wordpress
+    image: wordpress:php8.3-apache
+    container_name: anketa_wp
     restart: unless-stopped
     depends_on:
-      - db
+      db:
+        condition: service_healthy
+    ports:
+      - "${HTTP_PORT:-8083}:80"
     environment:
       WORDPRESS_DB_HOST: db:3306
-      WORDPRESS_DB_USER: wp_user
-      WORDPRESS_DB_PASSWORD: wp_password
-      WORDPRESS_DB_NAME: wordpress_db
-    ports:
-      - "8081:80"
+      WORDPRESS_DB_NAME: ${MARIADB_DATABASE:-anketa_wp}
+      WORDPRESS_DB_USER: ${MARIADB_USER:-anketa}
+      WORDPRESS_DB_PASSWORD: ${MARIADB_PASSWORD:-anketa_wp_password}
+      WORDPRESS_TABLE_PREFIX: ${WORDPRESS_TABLE_PREFIX:-ank_}
     volumes:
       - cms_wp_data:/var/www/html
+      - ./wp-content/plugins/anketa-cms:/var/www/html/wp-content/plugins/anketa-cms
+      - ./wp-content/plugins/anketa-charts:/var/www/html/wp-content/plugins/anketa-charts
+      - ./wp-content/themes/anketa-theme:/var/www/html/wp-content/themes/anketa-theme
+    healthcheck:
+      test: ["CMD-SHELL", "curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1/wp-login.php | grep -qE '^(200|302)$'"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks:
+      - cms-network
+
+  wp-init:
+    image: wordpress:cli
+    container_name: anketa_wp_init
+    user: "33:33"
+    depends_on:
+      db:
+        condition: service_healthy
+      wordpress:
+        condition: service_healthy
+    environment:
+      WORDPRESS_DB_HOST: db:3306
+      WORDPRESS_DB_NAME: ${MARIADB_DATABASE:-anketa_wp}
+      WORDPRESS_DB_USER: ${MARIADB_USER:-anketa}
+      WORDPRESS_DB_PASSWORD: ${MARIADB_PASSWORD:-anketa_wp_password}
+      WORDPRESS_TABLE_PREFIX: ${WORDPRESS_TABLE_PREFIX:-ank_}
+      WP_URL: ${WP_URL:-http://localhost:8083}
+      WP_TITLE: ${WP_TITLE:-Анкета — Конструктор и аналитика опросов}
+      WP_ADMIN_USER: ${WP_ADMIN_USER:-admin}
+      WP_ADMIN_EMAIL: ${WP_ADMIN_EMAIL:-admin@anketa.local}
+      WP_ADMIN_PASSWORD: ${WP_ADMIN_PASSWORD:-anketa_admin_2026}
+    volumes:
+      - cms_wp_data:/var/www/html
+      - ./wp-content/plugins/anketa-cms:/var/www/html/wp-content/plugins/anketa-cms
+      - ./wp-content/plugins/anketa-charts:/var/www/html/wp-content/plugins/anketa-charts
+      - ./wp-content/themes/anketa-theme:/var/www/html/wp-content/themes/anketa-theme
+      - ./init:/init:ro
+    entrypoint: ["/bin/sh", "/init/init.sh"]
+    restart: "no"
     networks:
       - cms-network
 
